@@ -94,20 +94,61 @@
             text-align: right;
             user-select: none;
             overflow: hidden;
+            flex-shrink: 0;
         }
-        textarea#codigo {
+        /* Contenedor superpuesto para resaltado de sintaxis */
+        .code-container {
+            position: relative;
             flex: 1;
-            border: none;
-            outline: none;
-            resize: none;
+            overflow: hidden;
+            background: var(--fondo-editor);
+        }
+        #resaltado, textarea#codigo {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            margin: 0;
             padding: 12px;
+            border: none;
             font-family: 'Consolas', monospace;
             font-size: 14px;
             line-height: 1.5;
-            background: var(--fondo-editor);
-            color: var(--tinta);
             tab-size: 4;
+            white-space: pre;
+            overflow: auto;
+            letter-spacing: normal;
+            word-spacing: normal;
         }
+        #resaltado {
+            z-index: 1;
+            color: var(--tinta);
+            pointer-events: none;
+        }
+        textarea#codigo {
+            z-index: 2;
+            background: transparent;
+            color: transparent;
+            caret-color: #e599f7;
+            outline: none;
+            resize: none;
+        }
+        textarea#codigo::selection {
+            background: rgba(107, 63, 160, 0.55);
+            color: transparent;
+        }
+        /* Colores de tokens (mismos que editor.py) */
+        .tok-operador  { color: #b197fc; }
+        .tok-numero    { color: #f783ac; }
+        .tok-funcion   { color: #ffa94d; font-weight: bold; }
+        .tok-bloque    { color: #da77f2; font-weight: bold; }
+        .tok-tipo      { color: #66d9e8; font-weight: bold; }
+        .tok-reservada { color: #e599f7; font-weight: bold; }
+        .tok-accion    { color: #74c0fc; font-weight: bold; }
+        .tok-archivo   { color: #ffd8a8; }
+        .tok-cadena    { color: #69db7c; }
+
         .stdin-bar {
             background: var(--morado-oscuro);
             padding: 8px 12px;
@@ -222,10 +263,13 @@
     <div class="editor-box">
         <div class="editor-wrap">
             <div id="lineas">1</div>
-            <textarea id="codigo" spellcheck="false" oninput="actualizarLineas()" onscroll="sincronizarScroll()">use principal.x
+            <div class="code-container">
+                <pre id="resaltado" aria-hidden="true"></pre>
+                <textarea id="codigo" spellcheck="false" oninput="actualizarEditor()" onscroll="sincronizarScroll()">use principal.x
 
 ~imp("Hola mundo desde Parcy")
 </textarea>
+            </div>
         </div>
         <div class="stdin-bar">
             <label for="entradas"><strong>Entradas ~esc():</strong></label>
@@ -297,13 +341,59 @@ FUNCIONES (MAYÚSCULAS)
 
 <script>
     const editor = document.getElementById('codigo');
+    const resaltado = document.getElementById('resaltado');
     const lineasDiv = document.getElementById('lineas');
 
-    function actualizarLineas() {
-        const total = editor.value.split('\n').length;
-        lineasDiv.innerHTML = Array.from({length: total}, (_, i) => i + 1).join('<br>');
+    function escaparHTML(texto) {
+        return texto
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
     }
-    function sincronizarScroll() { lineasDiv.scrollTop = editor.scrollTop; }
+
+    function colorearCodigo(codigo) {
+        // Expresión regular maestra en orden de prioridad para Parcy
+        const regex = /("[^"\n]*"?|'[^'\n]')|(\b\w+\.(?:x|cy)\b)|(~(?:imp|esc|ret)\b)|(\b(?:use|si|mientras)\b)|(<[ESDC]>)|(->|<-)|(\^[A-Z][A-Z0-9_]*\^|\b[A-Z][A-Z0-9_]*\b)|(\b\d+(?:\.\d+)?\b)|([+\-*/\\<>=&!:|,])/g;
+        let resultado = "";
+        let ultimoIndice = 0;
+        let match;
+
+        while ((match = regex.exec(codigo)) !== null) {
+            resultado += escaparHTML(codigo.slice(ultimoIndice, match.index));
+            const texto = escaparHTML(match[0]);
+            let clase = "";
+
+            if (match[1]) clase = "tok-cadena";
+            else if (match[2]) clase = "tok-archivo";
+            else if (match[3]) clase = "tok-accion";
+            else if (match[4]) clase = "tok-reservada";
+            else if (match[5]) clase = "tok-tipo";
+            else if (match[6]) clase = "tok-bloque";
+            else if (match[7]) clase = "tok-funcion";
+            else if (match[8]) clase = "tok-numero";
+            else if (match[9]) clase = "tok-operador";
+
+            resultado += `<span class="${clase}">${texto}</span>`;
+            ultimoIndice = regex.lastIndex;
+        }
+        resultado += escaparHTML(codigo.slice(ultimoIndice));
+        if (codigo.endsWith("\n")) resultado += " ";
+        return resultado;
+    }
+
+    function actualizarEditor() {
+        const val = editor.value;
+        const total = val.split('\n').length;
+        lineasDiv.innerHTML = Array.from({length: total}, (_, i) => i + 1).join('<br>');
+        resaltado.innerHTML = colorearCodigo(val);
+        sincronizarScroll();
+    }
+
+    function sincronizarScroll() {
+        lineasDiv.scrollTop = editor.scrollTop;
+        resaltado.scrollTop = editor.scrollTop;
+        resaltado.scrollLeft = editor.scrollLeft;
+    }
 
     editor.addEventListener('keydown', function(e) {
         if (e.key === 'Tab') {
@@ -311,7 +401,7 @@ FUNCIONES (MAYÚSCULAS)
             const start = this.selectionStart;
             this.value = this.value.substring(0, start) + "    " + this.value.substring(this.selectionEnd);
             this.selectionStart = this.selectionEnd = start + 4;
-            actualizarLineas();
+            actualizarEditor();
         }
     });
 
@@ -325,7 +415,7 @@ FUNCIONES (MAYÚSCULAS)
     function nuevo() {
         editor.value = 'use principal.x\n\n~imp("Hola mundo desde Parcy")\n';
         document.getElementById('archivoActual').textContent = 'programa.cy';
-        actualizarLineas();
+        actualizarEditor();
     }
 
     function descargar() {
@@ -343,7 +433,7 @@ FUNCIONES (MAYÚSCULAS)
         if (!file) return;
         document.getElementById('archivoActual').textContent = file.name;
         const reader = new FileReader();
-        reader.onload = ev => { editor.value = ev.target.result; actualizarLineas(); };
+        reader.onload = ev => { editor.value = ev.target.result; actualizarEditor(); };
         reader.readAsText(file);
     }
 
@@ -354,7 +444,7 @@ FUNCIONES (MAYÚSCULAS)
         if (data.codigo) {
             editor.value = data.codigo;
             document.getElementById('archivoActual').textContent = archivo.replace('.x', '.cy');
-            actualizarLineas();
+            actualizarEditor();
         }
     }
 
@@ -419,6 +509,9 @@ FUNCIONES (MAYÚSCULAS)
             consola.innerHTML += `<div class="log-ok">Programa terminado sin errores.</div>`;
         }
     }
+
+    // Inicializar colores al cargar la página
+    actualizarEditor();
 </script>
 </body>
 </html>
