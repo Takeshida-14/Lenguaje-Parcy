@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lenguaje Parcy — Editor Web</title>
+    <style>
+        :root {
+            --morado-oscuro: #241734;
+            --morado: #6b3fa0;
+            --morado-hover: #8252bd;
+            --morado-claro: #35244a;
+            --fondo: #1a1126;
+            --fondo-editor: #140d1d;
+            --fondo-tabla: #1e152b;
+            --tinta: #ece4f5;
+            --gris: #9c8ab3;
+            --verde: #69db7c;
+            --rojo: #ff6b6b;
+            --azul: #74c0fc;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--fondo);
+            color: var(--tinta);
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 18px;
+            background: var(--morado-oscuro);
+            border-bottom: 1px solid var(--morado-claro);
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        button, select {
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 7px 14px;
+            border-radius: 6px;
+            border: 1px solid #483263;
+            background: var(--morado-claro);
+            color: var(--tinta);
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        button:hover, select:hover { background: var(--morado-hover); color: white; }
+        button.btn-primary {
+            background: var(--morado);
+            color: white;
+            border-color: var(--morado-hover);
+        }
+        button.btn-primary:hover { background: var(--morado-hover); }
+        .brand { font-size: 18px; font-weight: 800; color: #d0bfff; }
+        main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 12px;
+            padding: 12px;
+            overflow: hidden;
+        }
+        @media (max-width: 900px) {
+            body { height: auto; overflow: auto; }
+            main { grid-template-columns: 1fr; height: auto; }
+            .editor-box, .panel-box { min-height: 420px; }
+        }
+        .editor-box, .panel-box {
+            display: flex;
+            flex-direction: column;
+            background: var(--fondo-editor);
+            border: 1px solid var(--morado-claro);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .editor-wrap { flex: 1; display: flex; overflow: hidden; }
+        #lineas {
+            width: 46px;
+            background: var(--morado-claro);
+            color: var(--gris);
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            padding: 12px 8px;
+            text-align: right;
+            user-select: none;
+            overflow: hidden;
+        }
+        textarea#codigo {
+            flex: 1;
+            border: none;
+            outline: none;
+            resize: none;
+            padding: 12px;
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            background: var(--fondo-editor);
+            color: var(--tinta);
+            tab-size: 4;
+        }
+        .stdin-bar {
+            background: var(--morado-oscuro);
+            padding: 8px 12px;
+            border-top: 1px solid var(--morado-claro);
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            font-size: 12px;
+        }
+        .stdin-bar input {
+            flex: 1;
+            padding: 6px 10px;
+            border: 1px solid #483263;
+            border-radius: 4px;
+            background: var(--fondo-editor);
+            color: var(--tinta);
+            font-family: 'Consolas', monospace;
+        }
+        .tabs {
+            display: flex;
+            background: var(--morado-oscuro);
+            border-bottom: 1px solid var(--morado-claro);
+            overflow-x: auto;
+        }
+        .tab {
+            padding: 9px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            border-radius: 0;
+            color: var(--gris);
+        }
+        .tab:hover { color: white; background: var(--morado-claro); }
+        .tab.active { background: var(--morado); color: white; }
+        .tab-content {
+            flex: 1;
+            padding: 12px;
+            overflow: auto;
+            display: none;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+            background: var(--fondo-editor);
+        }
+        .tab-content.active { display: block; }
+        table { width: 100%; border-collapse: collapse; }
+        th {
+            background: var(--morado-oscuro);
+            color: white;
+            text-align: left;
+            padding: 7px 8px;
+            position: sticky;
+            top: 0;
+        }
+        td { padding: 6px 8px; border-bottom: 1px solid #2b1d3d; }
+        tr:nth-child(even) { background: #1a1226; }
+        .log-fase { color: var(--gris); }
+        .log-ok { color: var(--verde); font-weight: bold; }
+        .log-error { color: var(--rojo); font-weight: bold; }
+        .log-salida { color: var(--tinta); font-weight: bold; }
+        .log-entrada { color: var(--azul); }
+        .log-titulo { color: #d0bfff; font-weight: bold; margin: 6px 0; }
+        #tab-python { background: #110b19; color: #a6e3a1; white-space: pre; }
+        ul.ast-tree { list-style: none; padding-left: 16px; border-left: 1px dashed var(--morado-claro); }
+        ul.ast-tree li { margin: 4px 0; }
+        dialog {
+            margin: auto;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid var(--morado);
+            background: var(--morado-oscuro);
+            color: var(--tinta);
+            max-width: 650px;
+            width: 90%;
+            max-height: 85vh;
+        }
+        dialog pre { font-family: 'Consolas', monospace; font-size: 13px; white-space: pre-wrap; margin-top: 12px; }
+        footer {
+            background: var(--morado-oscuro);
+            color: var(--gris);
+            padding: 5px 18px;
+            font-size: 12px;
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid var(--morado-claro);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="toolbar">
+        <button onclick="nuevo()">Nuevo</button>
+        <button onclick="document.getElementById('fileInput').click()">Abrir</button>
+        <input type="file" id="fileInput" accept=".cy,.x,.txt" style="display:none" onchange="abrirArchivo(event)">
+        <button onclick="descargar()">Guardar (.cy)</button>
+        <button onclick="ejecutar(true)">Analizar</button>
+        <button class="btn-primary" onclick="ejecutar(false)">▶ Ejecutar</button>
+        <select onchange="cargarEjemplo(this.value)">
+            <option value="">Ejemplos ▾</option>
+            {% for ej in ejemplos %}
+            <option value="{{ ej.archivo }}">{{ ej.nombre }}</option>
+            {% endfor %}
+        </select>
+        <button onclick="document.getElementById('modalManual').showModal()">Manual</button>
+    </div>
+    <div class="brand">Lenguaje Parcy</div>
+</header>
+
+<main>
+    <div class="editor-box">
+        <div class="editor-wrap">
+            <div id="lineas">1</div>
+            <textarea id="codigo" spellcheck="false" oninput="actualizarLineas()" onscroll="sincronizarScroll()">use principal.x
+
+~imp("Hola mundo desde Parcy")
+</textarea>
+        </div>
+        <div class="stdin-bar">
+            <label for="entradas"><strong>Entradas ~esc():</strong></label>
+            <input type="text" id="entradas" placeholder="Si tu programa usa ~esc(), escribe los datos separados por coma (ej: 25, Ana)">
+        </div>
+    </div>
+
+    <div class="panel-box">
+        <div class="tabs">
+            <button class="tab active" onclick="verTab('consola', this)">Consola</button>
+            <button class="tab" id="btn-tab-errores" onclick="verTab('errores', this)">Errores</button>
+            <button class="tab" onclick="verTab('tokens', this)">Tokens</button>
+            <button class="tab" onclick="verTab('ast', this)">Árbol sintáctico</button>
+            <button class="tab" onclick="verTab('simbolos', this)">Tabla de símbolos</button>
+            <button class="tab" onclick="verTab('python', this)">Código Python</button>
+        </div>
+
+        <div id="tab-consola" class="tab-content active">Listo para ejecutar código en Parcy.</div>
+        <div id="tab-errores" class="tab-content">
+            <table><thead><tr><th>Fase</th><th>Línea</th><th>Mensaje</th></tr></thead><tbody id="body-errores"></tbody></table>
+        </div>
+        <div id="tab-tokens" class="tab-content">
+            <table><thead><tr><th>#</th><th>Línea</th><th>Col.</th><th>Token</th><th>Lexema</th></tr></thead><tbody id="body-tokens"></tbody></table>
+        </div>
+        <div id="tab-ast" class="tab-content"></div>
+        <div id="tab-simbolos" class="tab-content">
+            <table><thead><tr><th>Nombre</th><th>Clase</th><th>Tipo</th><th>Ámbito</th><th>Línea</th><th>Valor</th></tr></thead><tbody id="body-simbolos"></tbody></table>
+        </div>
+        <div id="tab-python" class="tab-content"></div>
+    </div>
+</main>
+
+<footer>
+    <span id="archivoActual">programa.cy</span>
+    <span id="estadoBarra">Listo</span>
+</footer>
+
+<dialog id="modalManual">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="color:#d0bfff">Manual del Lenguaje Parcy</h3>
+        <button onclick="document.getElementById('modalManual').close()">Cerrar ✕</button>
+    </div>
+    <pre>ESTRUCTURA
+  Todo programa empieza con la biblioteca .x que usa:
+      use principal.x
+  Los bloques se abren con -> y se cierran con <-
+  Los programas guardados llevan extensión .cy
+
+TIPOS DE DATOS
+  &lt;E&gt; entero (hasta 999)    &lt;D&gt; decimal (hasta 999.999)
+  &lt;S&gt; cadena "hola"         &lt;C&gt; carácter 'a'
+
+VARIABLES Y CONTROL
+  &lt;E&gt; edad : 25
+  si | edad > 17 | ->
+      ~imp("Mayor de edad")
+  <-
+
+  mientras | i < 10 | ->
+      i : i + 1
+  <-
+
+FUNCIONES (MAYÚSCULAS)
+  ^DOBLE^ | &lt;E&gt; x | ->
+      ~ret x * 2
+  <-
+  ~imp(DOBLE | 5 |)</pre>
+</dialog>
+
+<script>
+    const editor = document.getElementById('codigo');
+    const lineasDiv = document.getElementById('lineas');
+
+    function actualizarLineas() {
+        const total = editor.value.split('\n').length;
+        lineasDiv.innerHTML = Array.from({length: total}, (_, i) => i + 1).join('<br>');
+    }
+    function sincronizarScroll() { lineasDiv.scrollTop = editor.scrollTop; }
+
+    editor.addEventListener('keydown', function(e) {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            const start = this.selectionStart;
+            this.value = this.value.substring(0, start) + "    " + this.value.substring(this.selectionEnd);
+            this.selectionStart = this.selectionEnd = start + 4;
+            actualizarLineas();
+        }
+    });
+
+    function verTab(nombre, btn) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + nombre).classList.add('active');
+    }
+
+    function nuevo() {
+        editor.value = 'use principal.x\n\n~imp("Hola mundo desde Parcy")\n';
+        document.getElementById('archivoActual').textContent = 'programa.cy';
+        actualizarLineas();
+    }
+
+    function descargar() {
+        const blob = new Blob([editor.value], {type: 'text/plain;charset=utf-8'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        let nombre = document.getElementById('archivoActual').textContent || 'programa.cy';
+        if (!nombre.endsWith('.cy')) nombre = nombre.replace(/\.[^/.]+$/, "") + '.cy';
+        a.download = nombre;
+        a.click();
+    }
+
+    function abrirArchivo(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        document.getElementById('archivoActual').textContent = file.name;
+        const reader = new FileReader();
+        reader.onload = ev => { editor.value = ev.target.result; actualizarLineas(); };
+        reader.readAsText(file);
+    }
+
+    async function cargarEjemplo(archivo) {
+        if (!archivo) return;
+        const res = await fetch('/api/ejemplo/' + archivo);
+        const data = await res.json();
+        if (data.codigo) {
+            editor.value = data.codigo;
+            document.getElementById('archivoActual').textContent = archivo.replace('.x', '.cy');
+            actualizarLineas();
+        }
+    }
+
+    function renderAST(nodo) {
+        if (!nodo) return '';
+        let html = `<li><strong>${nodo.etiqueta}</strong> <span style="color:#9c8ab3">[Línea ${nodo.linea}]</span>`;
+        if (nodo.hijos && nodo.hijos.length > 0) {
+            html += '<ul class="ast-tree">' + nodo.hijos.map(renderAST).join('') + '</ul>';
+        }
+        return html + '</li>';
+    }
+
+    async function ejecutar(solo_analizar) {
+        const consola = document.getElementById('tab-consola');
+        consola.innerHTML = '<div class="log-titulo">Procesando en Parcy...</div>';
+        verTab('consola', document.querySelector('.tab'));
+
+        const rawInputs = document.getElementById('entradas').value;
+        const entradas = rawInputs.trim() ? rawInputs.split(',').map(s => s.trim()) : [];
+
+        const res = await fetch('/api/ejecutar', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ codigo: editor.value, solo_analizar, entradas })
+        });
+        const data = await res.json();
+
+        document.getElementById('body-tokens').innerHTML = data.tokens.map(t =>
+            `<tr><td>${t.n}</td><td>${t.linea}</td><td>${t.col}</td><td>${t.tipo}</td><td>${t.valor}</td></tr>`
+        ).join('');
+
+        const btnErr = document.getElementById('btn-tab-errores');
+        btnErr.textContent = data.errores.length ? `Errores (${data.errores.length})` : 'Errores';
+        document.getElementById('body-errores').innerHTML = data.errores.map(e =>
+            `<tr><td>${e.fase}</td><td>${e.linea}</td><td>${e.mensaje}</td></tr>`
+        ).join('');
+
+        document.getElementById('tab-ast').innerHTML = data.ast ? `<ul class="ast-tree">${renderAST(data.ast)}</ul>` : '';
+        document.getElementById('body-simbolos').innerHTML = data.simbolos.map(s =>
+            `<tr><td>${s.nombre}</td><td>${s.clase}</td><td>${s.tipo}</td><td>${s.ambito}</td><td>${s.linea}</td><td>${s.valor}</td></tr>`
+        ).join('');
+        document.getElementById('tab-python').textContent = data.python;
+
+        if (!data.exito && data.errores.length > 0) {
+            data.errores.forEach(e => {
+                consola.innerHTML += `<div class="log-error">[Error ${e.fase}] Línea ${e.linea}: ${e.mensaje}</div>`;
+            });
+            document.getElementById('estadoBarra').textContent = `${data.errores.length} error(es)`;
+            return;
+        }
+
+        consola.innerHTML += `<div class="log-fase">Análisis léxico, sintáctico y semántico correcto.</div>`;
+        consola.innerHTML += `<div class="log-ok">Proceso exitoso en ${data.ms} ms.</div>`;
+        document.getElementById('estadoBarra').textContent = 'Listo';
+
+        if (!solo_analizar) {
+            consola.innerHTML += `<div class="log-titulo">──────── Salida del programa ────────</div>`;
+            data.salida.forEach(linea => {
+                consola.innerHTML += `<div class="log-${linea.tipo}">${linea.texto}</div>`;
+            });
+            consola.innerHTML += `<div class="log-titulo">─────────────────────────────────────</div>`;
+            consola.innerHTML += `<div class="log-ok">Programa terminado sin errores.</div>`;
+        }
+    }
+</script>
+</body>
+</html>
