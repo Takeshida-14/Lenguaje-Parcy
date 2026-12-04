@@ -1,0 +1,80 @@
+LENGUAJE X - COMPILADOR Y EDITOR (Proyecto 1)
+=============================================
+
+CÓMO SE ABRE
+------------
+1. Tener Python 3.10 o más nuevo (python.org). Tkinter ya viene incluido,
+   no hay que instalar nada más (ya no se usa Flask).
+2. Abrir la carpeta LenguajeX y dar doble clic en editor.py
+   o en una terminal:   python editor.py
+3. Para correr un programa sin el editor:   python correr.py ejemplos/05_funciones.x
+
+
+ARCHIVOS
+--------
+editor.py       Editor de texto (ventana): escribir, abrir, guardar, analizar y ejecutar.
+analizador.py   Fases 1 a 3: léxico (tokens), sintáctico (árbol) y semántico (tipos y variables).
+interprete.py   Fase 4: genera el código equivalente en Python.
+                Fase 5: ejecuta el programa.
+principal.x     Biblioteca que se carga con "use principal.x" (funciones DOBLE, MAYOR, etc.).
+correr.py       Corre un .x desde la terminal.
+ejemplos/       Programas de ejemplo (también salen en el menú Ejemplos del editor).
+
+
+EL EDITOR
+---------
+- Números de línea, colores para cada tipo de palabra y sangría automática
+  (después de -> se mete solo; al escribir <- se regresa).
+- Archivo: Nuevo, Abrir, Guardar, Guardar como (archivos .x).
+- F6 Analizar: corre léxico, sintáctico y semántico sin ejecutar.
+- F5 Ejecutar: compila y, si no hay errores, ejecuta. ~esc abre una ventanita para escribir el dato.
+- Pestañas de la derecha:
+    Consola            fases del compilador y salida del programa
+    Errores            fase, línea y mensaje (doble clic lleva a la línea)
+    Tokens             tabla de tokens con línea y columna
+    Árbol sintáctico   el AST con el tipo de cada expresión
+    Tabla de símbolos  variables, parámetros y funciones, con su tipo, ámbito y valor final
+    Código Python      el código destino que genera el compilador
+- Las líneas con error se pintan de rojo.
+
+
+EL LENGUAJE (según la hoja del equipo)
+---------------------------------------
+use principal.x                    primera línea de todo programa
+<E> entero (hasta 999)   <D> decimal (hasta 999.999)   <S> cadena   <C> carácter
+<E> edad : 25                      declarar
+<E> a : 1, b : 2                   varias variables en una línea
+edad : 30                          asignar
+~imp("Hola ", nombre)              imprimir
+<E> x : ~esc(~imp("ingrese valor"))   leer mostrando un mensaje
+<D> y : ~esc()                     leer
+si | x > 5 | ->  ...  <-           condicional
+mientras | x < 10 | ->  ...  <-    ciclo
+^EJEMPLO^ | <E> x | ->             función (nombre en MAYÚSCULAS)
+    ~ret x * 2
+<-
+~imp(EJEMPLO | 5 |)                llamar a la función
+Operadores: + - * /  \ (módulo)  > < =  & (y)  ! (negación)
+Fin de acción = salto de línea.   Bloques: -> abre, <- cierra.
+
+
+QUÉ SE CORRIGIÓ DE LA VERSIÓN ANTERIOR
+--------------------------------------
+- ~esc se usaba para imprimir. Según la hoja ~imp imprime y ~esc lee. Ya está así.
+- No se reconocía "use principal.x" (ahora es obligatorio y carga la biblioteca).
+- No había declaración con tipo (<E> x : 5) ni varias variables en una línea.
+- Las condiciones ahora van entre | | como en la hoja: si | condición | ->
+- Faltaban las funciones ^NOMBRE^ | entrada | -> ... <-, ~ret y las llamadas.
+- Se revisan los límites 999 y 999.999.
+- El semántico ahora revisa tipos (no deja guardar "hola" en un <E>), variables
+  no declaradas o repetidas, ~ret fuera de función y cantidad de parámetros.
+- Los errores dicen la fase y la línea, y el léxico junta todos los errores que encuentre.
+- Ya no se necesita Flask ni navegador: todo es Python con Tkinter.
+
+
+COSAS QUE DECIDIMOS (revisar con el profe)
+-------------------------------------------
+- La llamada a función se escribe con la entrada entre dos barras: EJEMPLO | 5 |
+- El símbolo \ se tomó como módulo (residuo).
+- = es para comparar y : para asignar.
+- Una variable declarada sin valor empieza en 0, 0.0, "" o ' '.
