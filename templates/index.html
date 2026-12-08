@@ -372,10 +372,6 @@
 </textarea>
             </div>
         </div>
-        <div class="stdin-bar">
-            <label for="entradas"><strong>Entradas ~esc():</strong></label>
-            <input type="text" id="entradas" placeholder="Si tu programa usa ~esc(), escribe los datos separados por coma (ej: 25, Ana)">
-        </div>
     </div>
 
     <div class="panel-box">
@@ -438,6 +434,22 @@ FUNCIONES (MAYÚSCULAS)
       ~ret x * 2
   <-
   ~imp(DOBLE | 5 |)</pre>
+</dialog>
+<dialog id="modalEntrada">
+    <form method="dialog" onsubmit="confirmarEntradas(event)">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="color:#d0bfff">Entrada de datos (~esc)</h3>
+            <button type="button" onclick="document.getElementById('modalEntrada').close()">✕</button>
+        </div>
+        <p style="font-size:13px; color:#9c8ab3; margin-bottom:14px;">
+            Tu programa solicita los siguientes valores por teclado:
+        </p>
+        <div id="camposEntrada" style="display:flex; flex-direction:column; gap:12px; margin-bottom:18px;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button type="button" onclick="document.getElementById('modalEntrada').close()">Cancelar</button>
+            <button type="submit" class="btn-primary">▶ Continuar ejecución</button>
+        </div>
+    </form>
 </dialog>
 
 <script>
@@ -567,61 +579,120 @@ FUNCIONES (MAYÚSCULAS)
         return html + '</li>';
     }
 
-    async function ejecutar(solo_analizar) {
-        const consola = document.getElementById('tab-consola');
-        consola.innerHTML = '<div class="log-titulo">Procesando en Parcy...</div>';
-        verTab('consola', document.querySelector('.tab'));
+function detectarEntradas(codigo) {
+    const lineas = codigo.split('\n');
+    const solicitudes = [];
+    let ultimoMensaje = '';
 
-        const rawInputs = document.getElementById('entradas').value;
-        const entradas = rawInputs.trim() ? rawInputs.split(',').map(s => s.trim()) : [];
-
-        const res = await fetch('/api/ejecutar', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ codigo: editor.value, solo_analizar, entradas })
-        });
-        const data = await res.json();
-
-        document.getElementById('body-tokens').innerHTML = data.tokens.map(t =>
-            `<tr><td>${t.n}</td><td>${t.linea}</td><td>${t.col}</td><td>${t.tipo}</td><td>${t.valor}</td></tr>`
-        ).join('');
-
-        const btnErr = document.getElementById('btn-tab-errores');
-        btnErr.textContent = data.errores.length ? `Errores (${data.errores.length})` : 'Errores';
-        document.getElementById('body-errores').innerHTML = data.errores.map(e =>
-            `<tr><td>${e.fase}</td><td>${e.linea}</td><td>${e.mensaje}</td></tr>`
-        ).join('');
-
-        document.getElementById('tab-ast').innerHTML = data.ast
-            ? `<div class="ast-canvas"><div class="tree"><ul>${renderAST(data.ast)}</ul></div></div>`
-            : '';
-        document.getElementById('body-simbolos').innerHTML = data.simbolos.map(s =>
-            `<tr><td>${s.nombre}</td><td>${s.clase}</td><td>${s.tipo}</td><td>${s.ambito}</td><td>${s.linea}</td><td>${s.valor}</td></tr>`
-        ).join('');
-        document.getElementById('tab-python').textContent = data.python;
-
-        if (!data.exito && data.errores.length > 0) {
-            data.errores.forEach(e => {
-                consola.innerHTML += `<div class="log-error">[Error ${e.fase}] Línea ${e.linea}: ${e.mensaje}</div>`;
-            });
-            document.getElementById('estadoBarra').textContent = `${data.errores.length} error(es)`;
-            return;
+    for (const linea of lineas) {
+        const limpia = linea.trim();
+        // Captura el mensaje de ~imp("...") previo para usarlo como etiqueta
+        const matchImp = limpia.match(/^~imp\s*\(\s*"([^"]*)"\s*\)/);
+        if (matchImp) {
+            ultimoMensaje = matchImp[1];
+            continue;
         }
-
-        consola.innerHTML += `<div class="log-fase">Análisis léxico, sintáctico y semántico correcto.</div>`;
-        consola.innerHTML += `<div class="log-ok">Proceso exitoso en ${data.ms} ms.</div>`;
-        document.getElementById('estadoBarra').textContent = 'Listo';
-
-        if (!solo_analizar) {
-            consola.innerHTML += `<div class="log-titulo">──────── Salida del programa ────────</div>`;
-            data.salida.forEach(linea => {
-                consola.innerHTML += `<div class="log-${linea.tipo}">${linea.texto}</div>`;
+        // Detecta ~esc() o ~esc(variable)
+        const matchEsc = limpia.match(/(?:([a-zA-Z_]\w*)\s*:\s*)?~esc\s*\(\s*([a-zA-Z_]\w*)?\s*\)/);
+        if (matchEsc) {
+            const nombreVar = matchEsc[1] || matchEsc[2] || `Dato ${solicitudes.length + 1}`;
+            solicitudes.push({
+                etiqueta: ultimoMensaje || `Ingresa el valor para "${nombreVar}":`,
+                variable: nombreVar
             });
-            consola.innerHTML += `<div class="log-titulo">─────────────────────────────────────</div>`;
-            consola.innerHTML += `<div class="log-ok">Programa terminado sin errores.</div>`;
+            ultimoMensaje = '';
         }
     }
+    return solicitudes;
+}
 
+function ejecutar(solo_analizar) {
+    if (solo_analizar) {
+        enviarEjecucion(true, []);
+        return;
+    }
+
+    const solicitudes = detectarEntradas(editor.value);
+    if (solicitudes.length === 0) {
+        enviarEjecucion(false, []);
+        return;
+    }
+
+    const contenedor = document.getElementById('camposEntrada');
+    contenedor.innerHTML = solicitudes.map((s, idx) => `
+        <div style="display:flex; flex-direction:column; gap:5px;">
+            <label style="font-size:13px; font-weight:bold; color:#ece4f5;">${escaparHTML(s.etiqueta)}</label>
+            <input type="text" class="input-modal-esc" data-idx="${idx}" required
+                placeholder="Escribe aquí (${escaparHTML(s.variable)})..."
+                style="padding:8px 10px; border-radius:6px; border:1px solid #6b3fa0; background:#140d1d; color:#ece4f5; font-family:'Consolas',monospace; font-size:14px;">
+        </div>
+    `).join('');
+
+    const modal = document.getElementById('modalEntrada');
+    modal.showModal();
+    const primerInput = contenedor.querySelector('input');
+    if (primerInput) primerInput.focus();
+}
+
+function confirmarEntradas(e) {
+    e.preventDefault();
+    const inputs = Array.from(document.querySelectorAll('.input-modal-esc'));
+    const entradas = inputs.map(inp => inp.value);
+    document.getElementById('modalEntrada').close();
+    enviarEjecucion(false, entradas);
+}
+
+async function enviarEjecucion(solo_analizar, entradas) {
+    const consola = document.getElementById('tab-consola');
+    consola.innerHTML = '<div class="log-titulo">Procesando en Parcy...</div>';
+    verTab('consola', document.querySelector('.tab'));
+
+    const res = await fetch('/api/ejecutar', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ codigo: editor.value, solo_analizar, entradas })
+    });
+    const data = await res.json();
+
+    document.getElementById('body-tokens').innerHTML = data.tokens.map(t =>
+        `<tr><td>${t.n}</td><td>${t.linea}</td><td>${t.col}</td><td>${t.tipo}</td><td>${t.valor}</td></tr>`
+    ).join('');
+
+    const btnErr = document.getElementById('btn-tab-errores');
+    btnErr.textContent = data.errores.length ? `Errores (${data.errores.length})` : 'Errores';
+    document.getElementById('body-errores').innerHTML = data.errores.map(e =>
+        `<tr><td>${e.fase}</td><td>${e.linea}</td><td>${e.mensaje}</td></tr>`
+    ).join('');
+
+    document.getElementById('tab-ast').innerHTML = data.ast
+        ? `<div class="ast-canvas"><div class="tree"><ul>${renderAST(data.ast)}</ul></div></div>`
+        : '';
+    document.getElementById('body-simbolos').innerHTML = data.simbolos.map(s =>
+        `<tr><td>${s.nombre}</td><td>${s.clase}</td><td>${s.tipo}</td><td>${s.ambito}</td><td>${s.linea}</td><td>${s.valor}</td></tr>`
+    ).join('');
+    document.getElementById('tab-python').textContent = data.python;
+
+    if (!data.exito && data.errores.length > 0) {
+        data.errores.forEach(e => {
+            consola.innerHTML += `<div class="log-error">[Error ${e.fase}] Línea ${e.linea}: ${e.mensaje}</div>`;
+        });
+        document.getElementById('estadoBarra').textContent = `${data.errores.length} error(es)`;
+        return;
+    }
+
+    consola.innerHTML += `<div class="log-fase">Análisis léxico, sintáctico y semántico correcto.</div>`;
+    consola.innerHTML += `<div class="log-ok">Proceso exitoso en ${data.ms} ms.</div>`;
+    document.getElementById('estadoBarra').textContent = 'Listo';
+
+    if (!solo_analizar) {
+        consola.innerHTML += `<div class="log-titulo">──────── Salida del programa ────────</div>`;
+        data.salida.forEach(linea => {
+            consola.innerHTML += `<div class="log-${linea.tipo}">${linea.texto}</div>`;
+        });
+        consola.innerHTML += `<div class="log-titulo">─────────────────────────────────────</div>`;
+        consola.innerHTML += `<div class="log-ok">Programa terminado sin errores.</div>`;
+    }
+}
     // Inicializar colores al cargar la página
     actualizarEditor();
 </script>
