@@ -213,8 +213,109 @@
         .log-entrada { color: var(--azul); }
         .log-titulo { color: #d0bfff; font-weight: bold; margin: 6px 0; }
         #tab-python { background: #110b19; color: #a6e3a1; white-space: pre; }
-        ul.ast-tree { list-style: none; padding-left: 16px; border-left: 1px dashed var(--morado-claro); }
-        ul.ast-tree li { margin: 4px 0; }
+
+        /* Diagrama visual de Árbol Sintáctico (de arriba hacia abajo) */
+        #tab-ast {
+            overflow: auto;
+            padding: 20px;
+        }
+        .ast-canvas {
+            display: inline-flex;
+            justify-content: center;
+            min-width: 100%;
+        }
+        .tree ul {
+            padding-top: 22px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            padding-left: 0;
+        }
+        .tree li {
+            list-style-type: none;
+            position: relative;
+            padding: 22px 10px 0 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        /* Conectores horizontales entre nodos hermanos */
+        .tree li::before, .tree li::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 50%;
+            border-top: 2px solid #8252bd;
+            width: 50%;
+            height: 22px;
+        }
+        .tree li::after {
+            right: auto;
+            left: 50%;
+            border-left: 2px solid #8252bd;
+        }
+        /* Quitar líneas sobrantes en nodos únicos o extremos */
+        .tree li:only-child::after, .tree li:only-child::before {
+            display: none;
+        }
+        .tree li:only-child {
+            padding-top: 0;
+        }
+        .tree li:first-child::before, .tree li:last-child::after {
+            border: 0 none;
+        }
+        .tree li:last-child::before {
+            border-right: 2px solid #8252bd;
+            border-radius: 0 6px 0 0;
+        }
+        .tree li:first-child::after {
+            border-radius: 6px 0 0 0;
+        }
+        /* Línea vertical que baja desde cada nodo padre hacia sus hijos */
+        .tree ul ul::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            border-left: 2px solid #8252bd;
+            width: 0;
+            height: 22px;
+        }
+        /* Estilo visual de cada nodo (cajita) */
+        .ast-node {
+            background: #241734;
+            border: 2px solid #6b3fa0;
+            border-radius: 8px;
+            padding: 7px 14px;
+            text-align: center;
+            color: #ece4f5;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+            white-space: nowrap;
+            transition: transform 0.15s, border-color 0.15s;
+        }
+        .ast-node:hover {
+            border-color: #d0bfff;
+            transform: translateY(-2px);
+        }
+        .ast-node .ast-title {
+            font-weight: bold;
+            color: #e599f7;
+            font-size: 13px;
+        }
+        .ast-node .ast-meta {
+            display: block;
+            font-size: 11px;
+            color: #9c8ab3;
+            margin-top: 3px;
+        }
+        .ast-node.is-leaf {
+            background: #1e152b;
+            border-color: #483263;
+        }
+        .ast-node.is-leaf .ast-title {
+            color: #69db7c;
+        }
+
         dialog {
             margin: auto;
             padding: 20px;
@@ -450,9 +551,18 @@ FUNCIONES (MAYÚSCULAS)
 
     function renderAST(nodo) {
         if (!nodo) return '';
-        let html = `<li><strong>${nodo.etiqueta}</strong> <span style="color:#9c8ab3">[Línea ${nodo.linea}]</span>`;
-        if (nodo.hijos && nodo.hijos.length > 0) {
-            html += '<ul class="ast-tree">' + nodo.hijos.map(renderAST).join('') + '</ul>';
+        const esHoja = !nodo.hijos || nodo.hijos.length === 0;
+        const etiquetaSegura = escaparHTML(nodo.etiqueta);
+        const lineaTexto = nodo.linea ? `Línea ${nodo.linea}` : 'Raíz';
+
+        let html = `<li>
+            <div class="ast-node ${esHoja ? 'is-leaf' : ''}">
+                <span class="ast-title">${etiquetaSegura}</span>
+                <span class="ast-meta">${lineaTexto}</span>
+            </div>`;
+
+        if (!esHoja) {
+            html += '<ul>' + nodo.hijos.map(renderAST).join('') + '</ul>';
         }
         return html + '</li>';
     }
@@ -482,7 +592,9 @@ FUNCIONES (MAYÚSCULAS)
             `<tr><td>${e.fase}</td><td>${e.linea}</td><td>${e.mensaje}</td></tr>`
         ).join('');
 
-        document.getElementById('tab-ast').innerHTML = data.ast ? `<ul class="ast-tree">${renderAST(data.ast)}</ul>` : '';
+        document.getElementById('tab-ast').innerHTML = data.ast
+            ? `<div class="ast-canvas"><div class="tree"><ul>${renderAST(data.ast)}</ul></div></div>`
+            : '';
         document.getElementById('body-simbolos').innerHTML = data.simbolos.map(s =>
             `<tr><td>${s.nombre}</td><td>${s.clase}</td><td>${s.tipo}</td><td>${s.ambito}</td><td>${s.linea}</td><td>${s.valor}</td></tr>`
         ).join('');
@@ -515,3 +627,4 @@ FUNCIONES (MAYÚSCULAS)
 </script>
 </body>
 </html>
+```[cite: 1]
