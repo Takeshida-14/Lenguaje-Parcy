@@ -64,10 +64,11 @@
         main {
             flex: 1;
             display: grid;
-            grid-template-columns: 1.25fr 1fr;
+            grid-template-columns: minmax(320px, 0.58fr) minmax(0, 1.42fr);
             gap: 12px;
             padding: 12px;
             overflow: hidden;
+            width: 100%;
         }
         @media (max-width: 900px) {
             body { height: auto; overflow: auto; }
@@ -81,6 +82,7 @@
             border: 1px solid var(--morado-claro);
             border-radius: 8px;
             overflow: hidden;
+            min-width: 0;
         }
         .editor-wrap { flex: 1; display: flex; overflow: hidden; }
         #lineas {
@@ -149,24 +151,6 @@
         .tok-archivo   { color: #ffd8a8; }
         .tok-cadena    { color: #69db7c; }
 
-        .stdin-bar {
-            background: var(--morado-oscuro);
-            padding: 8px 12px;
-            border-top: 1px solid var(--morado-claro);
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            font-size: 12px;
-        }
-        .stdin-bar input {
-            flex: 1;
-            padding: 6px 10px;
-            border: 1px solid #483263;
-            border-radius: 4px;
-            background: var(--fondo-editor);
-            color: var(--tinta);
-            font-family: 'Consolas', monospace;
-        }
         .tabs {
             display: flex;
             background: var(--morado-oscuro);
@@ -214,18 +198,38 @@
         .log-titulo { color: #d0bfff; font-weight: bold; margin: 6px 0; }
         #tab-python { background: #110b19; color: #a6e3a1; white-space: pre; }
 
-        /* Diagrama visual de Árbol Sintáctico (de arriba hacia abajo) */
+        /* Diagrama visual de Árbol Sintáctico compacto */
         #tab-ast {
             overflow: auto;
-            padding: 20px;
+            padding: 12px;
+            position: relative;
+        }
+        .ast-controls {
+            position: sticky;
+            top: 0;
+            left: 0;
+            z-index: 10;
+            display: inline-flex;
+            gap: 6px;
+            background: rgba(36, 23, 52, 0.92);
+            padding: 5px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--morado-claro);
+            margin-bottom: 10px;
+        }
+        .ast-controls button {
+            padding: 3px 9px;
+            font-size: 12px;
         }
         .ast-canvas {
             display: inline-flex;
             justify-content: center;
             min-width: 100%;
+            transform-origin: top left;
+            transition: transform 0.15s ease;
         }
         .tree ul {
-            padding-top: 22px;
+            padding-top: 16px;
             position: relative;
             display: flex;
             justify-content: center;
@@ -234,27 +238,26 @@
         .tree li {
             list-style-type: none;
             position: relative;
-            padding: 22px 10px 0 10px;
+            padding: 16px 4px 0 4px;
             display: flex;
             flex-direction: column;
             align-items: center;
         }
-        /* Conectores horizontales entre nodos hermanos */
+        /* Conectores más estilizados tipo árbol */
         .tree li::before, .tree li::after {
             content: '';
             position: absolute;
             top: 0;
             right: 50%;
-            border-top: 2px solid #8252bd;
+            border-top: 1.5px solid #9775fa;
             width: 50%;
-            height: 22px;
+            height: 16px;
         }
         .tree li::after {
             right: auto;
             left: 50%;
-            border-left: 2px solid #8252bd;
+            border-left: 1.5px solid #9775fa;
         }
-        /* Quitar líneas sobrantes en nodos únicos o extremos */
         .tree li:only-child::after, .tree li:only-child::before {
             display: none;
         }
@@ -265,52 +268,56 @@
             border: 0 none;
         }
         .tree li:last-child::before {
-            border-right: 2px solid #8252bd;
-            border-radius: 0 6px 0 0;
+            border-right: 1.5px solid #9775fa;
+            border-radius: 0 10px 0 0;
         }
         .tree li:first-child::after {
-            border-radius: 6px 0 0 0;
+            border-radius: 10px 0 0 0;
         }
-        /* Línea vertical que baja desde cada nodo padre hacia sus hijos */
         .tree ul ul::before {
             content: '';
             position: absolute;
             top: 0;
             left: 50%;
-            border-left: 2px solid #8252bd;
+            border-left: 1.5px solid #9775fa;
             width: 0;
-            height: 22px;
+            height: 16px;
         }
-        /* Estilo visual de cada nodo (cajita) */
+        /* Nodos compactos tipo píldora/árbol */
         .ast-node {
-            background: #241734;
-            border: 2px solid #6b3fa0;
-            border-radius: 8px;
-            padding: 7px 14px;
+            background: #2b1b3d;
+            border: 1.5px solid #7950f2;
+            border-radius: 14px;
+            padding: 4px 10px;
             text-align: center;
             color: #ece4f5;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
-            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            max-width: 155px;
+            line-height: 1.25;
             transition: transform 0.15s, border-color 0.15s;
         }
         .ast-node:hover {
-            border-color: #d0bfff;
-            transform: translateY(-2px);
+            border-color: #e599f7;
+            transform: scale(1.05);
+            z-index: 5;
         }
         .ast-node .ast-title {
+            display: block;
             font-weight: bold;
             color: #e599f7;
-            font-size: 13px;
+            font-size: 11px;
+            word-wrap: break-word;
         }
         .ast-node .ast-meta {
             display: block;
-            font-size: 11px;
+            font-size: 9.5px;
             color: #9c8ab3;
-            margin-top: 3px;
+            margin-top: 1px;
         }
+        /* Nodos hoja en verde tipo hojas de árbol */
         .ast-node.is-leaf {
-            background: #1e152b;
-            border-color: #483263;
+            background: #172b24;
+            border-color: #2f9e44;
         }
         .ast-node.is-leaf .ast-title {
             color: #69db7c;
@@ -435,6 +442,7 @@ FUNCIONES (MAYÚSCULAS)
   <-
   ~imp(DOBLE | 5 |)</pre>
 </dialog>
+
 <dialog id="modalEntrada">
     <form method="dialog" onsubmit="confirmarEntradas(event)">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -579,123 +587,139 @@ FUNCIONES (MAYÚSCULAS)
         return html + '</li>';
     }
 
-function detectarEntradas(codigo) {
-    const lineas = codigo.split('\n');
-    const solicitudes = [];
-    let ultimoMensaje = '';
+    let escalaAST = 0.85;
+    function zoomAST(delta) {
+        escalaAST = delta === 0 ? 1 : Math.min(1.5, Math.max(0.4, +(escalaAST + delta).toFixed(2)));
+        const canvas = document.getElementById('astCanvas');
+        if (canvas) canvas.style.transform = `scale(${escalaAST})`;
+    }
 
-    for (const linea of lineas) {
-        const limpia = linea.trim();
-        // Captura el mensaje de ~imp("...") previo para usarlo como etiqueta
-        const matchImp = limpia.match(/^~imp\s*\(\s*"([^"]*)"\s*\)/);
-        if (matchImp) {
-            ultimoMensaje = matchImp[1];
-            continue;
+    function detectarEntradas(codigo) {
+        const lineas = codigo.split('\n');
+        const solicitudes = [];
+        let ultimoMensaje = '';
+
+        for (const linea of lineas) {
+            const limpia = linea.trim();
+
+            if (/~esc\s*\(/.test(limpia)) {
+                const impInterno = limpia.match(/~imp\s*\(\s*"([^"]*)"\s*\)/);
+                const matchVar = limpia.match(/(?:<[ESDC]>\s*)?([a-zA-Z_]\w*)\s*:\s*~esc/);
+                const nombreVar = matchVar ? matchVar[1] : `Dato ${solicitudes.length + 1}`;
+                const etiqueta = impInterno ? impInterno[1] : (ultimoMensaje || `Ingresa el valor para "${nombreVar}":`);
+
+                solicitudes.push({ etiqueta, variable: nombreVar });
+                ultimoMensaje = '';
+                continue;
+            }
+
+            const matchImp = limpia.match(/^~imp\s*\(\s*"([^"]*)"\s*\)/);
+            if (matchImp) {
+                ultimoMensaje = matchImp[1];
+            }
         }
-        // Detecta ~esc() o ~esc(variable)
-        const matchEsc = limpia.match(/(?:([a-zA-Z_]\w*)\s*:\s*)?~esc\s*\(\s*([a-zA-Z_]\w*)?\s*\)/);
-        if (matchEsc) {
-            const nombreVar = matchEsc[1] || matchEsc[2] || `Dato ${solicitudes.length + 1}`;
-            solicitudes.push({
-                etiqueta: ultimoMensaje || `Ingresa el valor para "${nombreVar}":`,
-                variable: nombreVar
+        return solicitudes;
+    }
+
+    function ejecutar(solo_analizar) {
+        if (solo_analizar) {
+            enviarEjecucion(true, []);
+            return;
+        }
+
+        const solicitudes = detectarEntradas(editor.value);
+        if (solicitudes.length === 0) {
+            enviarEjecucion(false, []);
+            return;
+        }
+
+        const contenedor = document.getElementById('camposEntrada');
+        contenedor.innerHTML = solicitudes.map((s, idx) => `
+            <div style="display:flex; flex-direction:column; gap:5px;">
+                <label style="font-size:13px; font-weight:bold; color:#ece4f5;">${escaparHTML(s.etiqueta)}</label>
+                <input type="text" class="input-modal-esc" data-idx="${idx}" required
+                    placeholder="Escribe aquí (${escaparHTML(s.variable)})..."
+                    style="padding:8px 10px; border-radius:6px; border:1px solid #6b3fa0; background:#140d1d; color:#ece4f5; font-family:'Consolas',monospace; font-size:14px;">
+            </div>
+        `).join('');
+
+        const modal = document.getElementById('modalEntrada');
+        modal.showModal();
+        const primerInput = contenedor.querySelector('input');
+        if (primerInput) primerInput.focus();
+    }
+
+    function confirmarEntradas(e) {
+        e.preventDefault();
+        const inputs = Array.from(document.querySelectorAll('.input-modal-esc'));
+        const entradas = inputs.map(inp => inp.value);
+        document.getElementById('modalEntrada').close();
+        enviarEjecucion(false, entradas);
+    }
+
+    async function enviarEjecucion(solo_analizar, entradas) {
+        const consola = document.getElementById('tab-consola');
+        consola.innerHTML = '<div class="log-titulo">Procesando en Parcy...</div>';
+        verTab('consola', document.querySelector('.tab'));
+
+        const res = await fetch('/api/ejecutar', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ codigo: editor.value, solo_analizar, entradas })
+        });
+        const data = await res.json();
+
+        document.getElementById('body-tokens').innerHTML = data.tokens.map(t =>
+            `<tr><td>${t.n}</td><td>${t.linea}</td><td>${t.col}</td><td>${t.tipo}</td><td>${t.valor}</td></tr>`
+        ).join('');
+
+        const btnErr = document.getElementById('btn-tab-errores');
+        btnErr.textContent = data.errores.length ? `Errores (${data.errores.length})` : 'Errores';
+        document.getElementById('body-errores').innerHTML = data.errores.map(e =>
+            `<tr><td>${e.fase}</td><td>${e.linea}</td><td>${e.mensaje}</td></tr>`
+        ).join('');
+
+        escalaAST = 0.85;
+        document.getElementById('tab-ast').innerHTML = data.ast
+            ? `<div class="ast-controls">
+                   <button type="button" onclick="zoomAST(-0.1)">➖ Alejar</button>
+                   <button type="button" onclick="zoomAST(0)">100%</button>
+                   <button type="button" onclick="zoomAST(0.1)">➕ Acercar</button>
+               </div>
+               <div class="ast-canvas" id="astCanvas" style="transform: scale(0.85);">
+                   <div class="tree"><ul>${renderAST(data.ast)}</ul></div>
+               </div>`
+            : '';
+
+        document.getElementById('body-simbolos').innerHTML = data.simbolos.map(s =>
+            `<tr><td>${s.nombre}</td><td>${s.clase}</td><td>${s.tipo}</td><td>${s.ambito}</td><td>${s.linea}</td><td>${s.valor}</td></tr>`
+        ).join('');
+        document.getElementById('tab-python').textContent = data.python;
+
+        if (!data.exito && data.errores.length > 0) {
+            data.errores.forEach(e => {
+                consola.innerHTML += `<div class="log-error">[Error ${e.fase}] Línea ${e.linea}: ${e.mensaje}</div>`;
             });
-            ultimoMensaje = '';
+            document.getElementById('estadoBarra').textContent = `${data.errores.length} error(es)`;
+            return;
+        }
+
+        consola.innerHTML += `<div class="log-fase">Análisis léxico, sintáctico y semántico correcto.</div>`;
+        consola.innerHTML += `<div class="log-ok">Proceso exitoso en ${data.ms} ms.</div>`;
+        document.getElementById('estadoBarra').textContent = 'Listo';
+
+        if (!solo_analizar) {
+            consola.innerHTML += `<div class="log-titulo">──────── Salida del programa ────────</div>`;
+            data.salida.forEach(linea => {
+                consola.innerHTML += `<div class="log-${linea.tipo}">${linea.texto}</div>`;
+            });
+            consola.innerHTML += `<div class="log-titulo">─────────────────────────────────────</div>`;
+            consola.innerHTML += `<div class="log-ok">Programa terminado sin errores.</div>`;
         }
     }
-    return solicitudes;
-}
 
-function ejecutar(solo_analizar) {
-    if (solo_analizar) {
-        enviarEjecucion(true, []);
-        return;
-    }
-
-    const solicitudes = detectarEntradas(editor.value);
-    if (solicitudes.length === 0) {
-        enviarEjecucion(false, []);
-        return;
-    }
-
-    const contenedor = document.getElementById('camposEntrada');
-    contenedor.innerHTML = solicitudes.map((s, idx) => `
-        <div style="display:flex; flex-direction:column; gap:5px;">
-            <label style="font-size:13px; font-weight:bold; color:#ece4f5;">${escaparHTML(s.etiqueta)}</label>
-            <input type="text" class="input-modal-esc" data-idx="${idx}" required
-                placeholder="Escribe aquí (${escaparHTML(s.variable)})..."
-                style="padding:8px 10px; border-radius:6px; border:1px solid #6b3fa0; background:#140d1d; color:#ece4f5; font-family:'Consolas',monospace; font-size:14px;">
-        </div>
-    `).join('');
-
-    const modal = document.getElementById('modalEntrada');
-    modal.showModal();
-    const primerInput = contenedor.querySelector('input');
-    if (primerInput) primerInput.focus();
-}
-
-function confirmarEntradas(e) {
-    e.preventDefault();
-    const inputs = Array.from(document.querySelectorAll('.input-modal-esc'));
-    const entradas = inputs.map(inp => inp.value);
-    document.getElementById('modalEntrada').close();
-    enviarEjecucion(false, entradas);
-}
-
-async function enviarEjecucion(solo_analizar, entradas) {
-    const consola = document.getElementById('tab-consola');
-    consola.innerHTML = '<div class="log-titulo">Procesando en Parcy...</div>';
-    verTab('consola', document.querySelector('.tab'));
-
-    const res = await fetch('/api/ejecutar', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({ codigo: editor.value, solo_analizar, entradas })
-    });
-    const data = await res.json();
-
-    document.getElementById('body-tokens').innerHTML = data.tokens.map(t =>
-        `<tr><td>${t.n}</td><td>${t.linea}</td><td>${t.col}</td><td>${t.tipo}</td><td>${t.valor}</td></tr>`
-    ).join('');
-
-    const btnErr = document.getElementById('btn-tab-errores');
-    btnErr.textContent = data.errores.length ? `Errores (${data.errores.length})` : 'Errores';
-    document.getElementById('body-errores').innerHTML = data.errores.map(e =>
-        `<tr><td>${e.fase}</td><td>${e.linea}</td><td>${e.mensaje}</td></tr>`
-    ).join('');
-
-    document.getElementById('tab-ast').innerHTML = data.ast
-        ? `<div class="ast-canvas"><div class="tree"><ul>${renderAST(data.ast)}</ul></div></div>`
-        : '';
-    document.getElementById('body-simbolos').innerHTML = data.simbolos.map(s =>
-        `<tr><td>${s.nombre}</td><td>${s.clase}</td><td>${s.tipo}</td><td>${s.ambito}</td><td>${s.linea}</td><td>${s.valor}</td></tr>`
-    ).join('');
-    document.getElementById('tab-python').textContent = data.python;
-
-    if (!data.exito && data.errores.length > 0) {
-        data.errores.forEach(e => {
-            consola.innerHTML += `<div class="log-error">[Error ${e.fase}] Línea ${e.linea}: ${e.mensaje}</div>`;
-        });
-        document.getElementById('estadoBarra').textContent = `${data.errores.length} error(es)`;
-        return;
-    }
-
-    consola.innerHTML += `<div class="log-fase">Análisis léxico, sintáctico y semántico correcto.</div>`;
-    consola.innerHTML += `<div class="log-ok">Proceso exitoso en ${data.ms} ms.</div>`;
-    document.getElementById('estadoBarra').textContent = 'Listo';
-
-    if (!solo_analizar) {
-        consola.innerHTML += `<div class="log-titulo">──────── Salida del programa ────────</div>`;
-        data.salida.forEach(linea => {
-            consola.innerHTML += `<div class="log-${linea.tipo}">${linea.texto}</div>`;
-        });
-        consola.innerHTML += `<div class="log-titulo">─────────────────────────────────────</div>`;
-        consola.innerHTML += `<div class="log-ok">Programa terminado sin errores.</div>`;
-    }
-}
     // Inicializar colores al cargar la página
     actualizarEditor();
 </script>
 </body>
 </html>
-```[cite: 1]
