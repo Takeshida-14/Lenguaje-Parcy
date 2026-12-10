@@ -6,7 +6,7 @@ INTÉRPRETE Y GENERADOR DE CÓDIGO DEL LENGUAJE PARCY
 
 from analizador import (
     ErrorX, Programa, Bloque, Declaracion, Asignacion, Si, Mientras, Funcion, Retorno,
-    Imprimir, Leer, Llamada, Literal, Variable, Binaria, Unaria, MAX_ENTERO, MAX_DECIMAL,
+    Imprimir, Leer, Llamada, Literal, Variable, Binaria, Unaria, MAX_ENTERO, MAX_RACIONAL,
 )
 
 LIMITE_CICLO = 10000
@@ -54,7 +54,7 @@ class Interprete:
             try:
                 valor = int(valor) if tipo == "E" else float(valor)
             except ValueError:
-                esperado = "un entero" if tipo == "E" else "un número decimal"
+                esperado = "un entero" if tipo == "E" else "un número racional"
                 self.error(linea, f"'{valor}' no es {esperado} (variable '{nombre}').")
         if tipo == "E":
             if isinstance(valor, bool) or not isinstance(valor, int):
@@ -66,10 +66,10 @@ class Interprete:
                 self.error(linea, f"{valor} no cabe en '{nombre}': los enteros llegan hasta {MAX_ENTERO}.")
         elif tipo == "D":
             if isinstance(valor, bool) or not isinstance(valor, (int, float)):
-                self.error(linea, f"'{nombre}' es <D> decimal y recibió '{texto(valor)}'.")
+                self.error(linea, f"'{nombre}' es <D> racional y recibió '{texto(valor)}'.")
             valor = round(float(valor), 3)
-            if abs(valor) > MAX_DECIMAL:
-                self.error(linea, f"{texto(valor)} no cabe en '{nombre}': los decimales llegan hasta {MAX_DECIMAL}.")
+            if abs(valor) > MAX_RACIONAL:
+                self.error(linea, f"{texto(valor)} no cabe en '{nombre}': los racionales llegan hasta {MAX_RACIONAL}.")
         elif tipo == "S":
             valor = texto(valor)
         elif tipo == "C":

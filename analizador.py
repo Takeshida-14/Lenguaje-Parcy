@@ -7,7 +7,7 @@ Fases del compilador que viven en este archivo:
 
 Reglas del lenguaje Parcy:
     use principal.x                   biblioteca que se usa (primera línea, se mantiene .x)
-    <E> enteros   <D> decimales   <S> cadenas   <C> caracteres
+    <E> enteros   <D> racionales   <S> cadenas   <C> caracteres
     <E> edad : 25                     declaración con tipo
     edad : 30                         asignación
     <E> a : 1, b : 2                  varias variables en una sola línea
@@ -19,7 +19,7 @@ Reglas del lenguaje Parcy:
     ~imp("texto", x)                  imprimir
     ~esc()   ~esc(~imp("msg"))        leer un valor del teclado
     ->  abre bloque     <-  cierra bloque     salto de línea = fin de acción
-    Enteros hasta 999 y decimales hasta 999.999
+    Enteros hasta 999 y racionales hasta 999.999
 """
 
 import os
@@ -51,7 +51,7 @@ class Token(NamedTuple):
 
 
 MAX_ENTERO = 999
-MAX_DECIMAL = 999.999
+MAX_RACIONAL = 999.999
 PALABRAS_RESERVADAS = {"use", "si", "mientras"}
 
 # El orden importa: primero los patrones más largos o más específicos
@@ -64,7 +64,7 @@ ESPECIFICACION_TOKENS = [
     ("TIPO",           r"<[ESDC]>"),
     ("ABRE_BLOQUE",    r"->"),
     ("CIERRA_BLOQUE",  r"<-"),
-    ("DECIMAL",        r"\d+\.\d+"),
+    ("RACIONAL",        r"\d+\.\d+"),
     ("ENTERO",         r"\d+"),
     ("CADENA",         r'"[^"\n]*"'),
     ("CADENA_ABIERTA", r'"[^"\n]*'),
@@ -91,7 +91,7 @@ REGEX_MAESTRA = re.compile("|".join(f"(?P<{n}>{p})" for n, p in ESPECIFICACION_T
 NOMBRES = {
     "ARCHIVO_X": "un archivo .x", "RET": "~ret", "IMP": "~imp", "ESC": "~esc",
     "TIPO": "un tipo (<E>, <D>, <S>, <C>)", "ABRE_BLOQUE": "'->'", "CIERRA_BLOQUE": "'<-'",
-    "DECIMAL": "un decimal", "ENTERO": "un entero", "CADENA": "una cadena",
+    "RACIONAL": "un racional", "ENTERO": "un entero", "CADENA": "una cadena",
     "CARACTER": "un carácter", "ID_VAR": "un nombre de variable", "ID_FUNCION": "un nombre de función",
     "RESERVADA": "una palabra reservada", "ASIG": "':'", "PIPE": "'|'", "CARET": "'^'",
     "COMA": "','", "PAREN_IZQ": "'('", "PAREN_DER": "')'", "OP_ARIT": "un operador",
@@ -132,11 +132,11 @@ def lexer(codigo):
                 continue
         elif tipo == "ENTERO" and int(valor) > MAX_ENTERO:
             errores.append(ErrorX("Léxico", linea, f"el entero {valor} pasa el límite de {MAX_ENTERO}."))
-        elif tipo == "DECIMAL":
-            entera, decimales = valor.split(".")
-            if len(entera.lstrip("0")) > 3 or len(decimales) > 3:
+        elif tipo == "RACIONAL":
+            entera, racionales = valor.split(".")
+            if len(entera.lstrip("0")) > 3 or len(racionales) > 3:
                 errores.append(ErrorX("Léxico", linea,
-                    f"el decimal {valor} pasa el límite de {MAX_DECIMAL} (3 cifras y 3 decimales)."))
+                    f"el racional {valor} pasa el límite de {MAX_RACIONAL} (3 cifras y 3 decimales)."))
         elif tipo == "CADENA_ABIERTA":
             errores.append(ErrorX("Léxico", linea, "la cadena no se cerró con comillas."))
             continue
@@ -261,7 +261,7 @@ class Parser:
       comparacion -> suma [('>'|'<'|'=') suma]
       suma        -> termino {('+'|'-') termino}
       termino     -> factor {('*'|'/'|'\') factor}
-      factor      -> '-' factor | ENTERO | DECIMAL | CADENA | CARACTER | ID_VAR
+      factor      -> '-' factor | ENTERO | RACIONAL | CADENA | CARACTER | ID_VAR
                      | llamada | ~esc(...) | '(' expr ')'
       llamada     -> ID_FUNCION '|' [expr {',' expr}] '|'
     """
@@ -486,7 +486,7 @@ class Parser:
         if t.tipo == "ENTERO":
             self.pos += 1
             return Literal(int(t.valor), "E", t.linea)
-        if t.tipo == "DECIMAL":
+        if t.tipo == "RACIONAL":
             self.pos += 1
             return Literal(float(t.valor), "D", t.linea)
         if t.tipo == "CADENA":
@@ -514,7 +514,7 @@ class Parser:
 # =====================================================================
 # 3. ANÁLISIS SEMÁNTICO
 # =====================================================================
-NOMBRE_TIPO = {"E": "<E> entero", "D": "<D> decimal", "S": "<S> cadena",
+NOMBRE_TIPO = {"E": "<E> entero", "D": "<D> racional", "S": "<S> cadena",
                "C": "<C> carácter", "L": "lógico", "?": "desconocido"}
 NUMEROS = {"E", "D"}
 TEXTOS = {"S", "C"}

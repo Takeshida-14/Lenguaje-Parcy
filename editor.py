@@ -60,7 +60,7 @@ ESTRUCTURA
 
 TIPOS DE DATOS
   <E>  entero      hasta 999
-  <D>  decimal     hasta 999.999
+  <D>  racional     hasta 999.999
   <S>  cadena      "hola"
   <C>  carácter    'a'
 

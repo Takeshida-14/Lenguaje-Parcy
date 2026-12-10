@@ -41,7 +41,7 @@ EL EDITOR
 EL LENGUAJE (según la hoja del equipo)
 ---------------------------------------
 use principal.x                    primera línea de todo programa
-<E> entero (hasta 999)   <D> decimal (hasta 999.999)   <S> cadena   <C> carácter
+<E> entero (hasta 999)   <D> racional (hasta 999.999)   <S> cadena   <C> carácter
 <E> edad : 25                      declarar
 <E> a : 1, b : 2                   varias variables en una línea
 edad : 30                          asignar
