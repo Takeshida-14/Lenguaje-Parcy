@@ -247,13 +247,13 @@
         .log-titulo { color: #d0bfff; font-weight: bold; margin: 6px 0; }
         #tab-python { background: #110b19; color: #a6e3a1; white-space: pre; }
 
-        /* Contenedor del Árbol de Derivación estilo ANTLR/Graphviz */
+        /* Contenedor del Árbol de Derivación formal (sin cajas, texto + ramas) */
         #tab-ast {
             overflow: auto;
-            padding: 8px;
+            padding: 10px;
             position: relative;
             touch-action: pan-x pan-y;
-            background: #ffffff; /* Estilo clásico blanco por defecto como en compiladores */
+            background: #ffffff;
             transition: background 0.2s;
         }
         #tab-ast.dark-tree {
@@ -362,7 +362,7 @@
             <button class="tab active" onclick="verTab('consola', this)">Consola</button>
             <button class="tab" id="btn-tab-errores" onclick="verTab('errores', this)">Errores</button>
             <button class="tab" onclick="verTab('tokens', this)">Tokens</button>
-            <button class="tab" onclick="verTab('ast', this)">Árbol sintáctico</button>
+            <button class="tab" onclick="verTab('ast', this)">Árbol de derivación</button>
             <button class="tab" onclick="verTab('simbolos', this)">Símbolos</button>
             <button class="tab" onclick="verTab('python', this)">Python</button>
         </div>
@@ -560,29 +560,29 @@ FUNCIONES (MAYÚSCULAS)
     }
 
     /* =====================================================================
-       TRANSFORMACIÓN Y RENDERIZADO DE ÁRBOL DE DERIVACIÓN (ESTILO ANTLR)
-       Convierte el árbol sintáctico a reglas gramaticales + tokens terminales
-       con cajas rectangulares y flechas diagonales SVG.
+       ÁRBOL DE DERIVACIÓN CLÁSICO DE COMPILADORES (TEXTO PURO + RAMAS)
+       No terminales: <Programa>, <Sentencia>, <Declaración>, <Expresión>...
+       Terminales: lexemas exactos en las hojas (use, <E>, contador, :, 1...)
        ===================================================================== */
-    function construirArbolGramatical(nodo) {
+    function construirArbolDerivacion(nodo) {
         if (!nodo) return null;
         const et = nodo.etiqueta.trim();
-        const hijosOriginales = (nodo.hijos || []).map(construirArbolGramatical).filter(Boolean);
+        const hijosOriginales = (nodo.hijos || []).map(construirArbolDerivacion).filter(Boolean);
 
-        // Raíz del programa
+        // Símbolo inicial <Programa>
         if (et === 'Programa') {
             return {
-                label: '<grammar prog>',
+                label: '<Programa>',
                 esTerminal: false,
-                hijos: [{ label: 'prog', esTerminal: false, hijos: hijosOriginales }]
+                hijos: hijosOriginales
             };
         }
 
-        // Sentencia use: use principal.x -> stat -> [use, principal.x]
+        // Importación: use principal.x
         let m = et.match(/^uso:\s*use\s+(.+)$/i);
         if (m) {
             return {
-                label: 'stat',
+                label: '<Importación>',
                 esTerminal: false,
                 hijos: [
                     { label: 'use', esTerminal: true, hijos: [] },
@@ -591,35 +591,35 @@ FUNCIONES (MAYÚSCULAS)
             };
         }
 
-        // Declaración: Declaración <E> contador -> stat -> [decl, <E>, contador, :, expr...]
+        // Declaración: <E> contador : 1
         m = et.match(/^Declaración\s+(<[ESDC]>)\s+(.+)$/i);
         if (m) {
             const hijosDecl = [
-                { label: m[1], esTerminal: true, hijos: [] },
-                { label: m[2], esTerminal: true, hijos: [] }
+                { label: '<Tipo>', esTerminal: false, hijos: [{ label: m[1], esTerminal: true, hijos: [] }] },
+                { label: '<ID>', esTerminal: false, hijos: [{ label: m[2], esTerminal: true, hijos: [] }] }
             ];
             if (hijosOriginales.length > 0) {
                 hijosDecl.push({ label: ':', esTerminal: true, hijos: [] });
                 hijosDecl.push(...hijosOriginales);
             }
             return {
-                label: 'stat',
+                label: '<Sentencia>',
                 esTerminal: false,
-                hijos: [{ label: 'decl', esTerminal: false, hijos: hijosDecl }]
+                hijos: [{ label: '<Declaración>', esTerminal: false, hijos: hijosDecl }]
             };
         }
 
-        // Asignación: Asignación contador : -> stat -> [asig, contador, :, expr...]
+        // Asignación: contador : contador + 1
         m = et.match(/^Asignación\s+([^\s:]+)\s*:?$/i);
         if (m) {
             return {
-                label: 'stat',
+                label: '<Sentencia>',
                 esTerminal: false,
                 hijos: [{
-                    label: 'asig',
+                    label: '<Asignación>',
                     esTerminal: false,
                     hijos: [
-                        { label: m[1], esTerminal: true, hijos: [] },
+                        { label: '<ID>', esTerminal: false, hijos: [{ label: m[1], esTerminal: true, hijos: [] }] },
                         { label: ':', esTerminal: true, hijos: [] },
                         ...hijosOriginales
                     ]
@@ -630,10 +630,10 @@ FUNCIONES (MAYÚSCULAS)
         // Ciclo mientras
         if (et === 'mientras') {
             return {
-                label: 'stat',
+                label: '<Sentencia>',
                 esTerminal: false,
                 hijos: [{
-                    label: 'ciclo',
+                    label: '<Ciclo>',
                     esTerminal: false,
                     hijos: [
                         { label: 'mientras', esTerminal: true, hijos: [] },
@@ -646,10 +646,10 @@ FUNCIONES (MAYÚSCULAS)
         // Condicional si
         if (et === 'si') {
             return {
-                label: 'stat',
+                label: '<Sentencia>',
                 esTerminal: false,
                 hijos: [{
-                    label: 'cond_si',
+                    label: '<Condicional>',
                     esTerminal: false,
                     hijos: [
                         { label: 'si', esTerminal: true, hijos: [] },
@@ -663,10 +663,10 @@ FUNCIONES (MAYÚSCULAS)
         m = et.match(/^Función\s+(.+)$/i);
         if (m) {
             return {
-                label: 'stat',
+                label: '<Sentencia>',
                 esTerminal: false,
                 hijos: [{
-                    label: 'func',
+                    label: '<Función>',
                     esTerminal: false,
                     hijos: [
                         { label: m[1], esTerminal: true, hijos: [] },
@@ -678,11 +678,12 @@ FUNCIONES (MAYÚSCULAS)
 
         // Acciones ~imp, ~esc, ~ret
         if (et === '~imp' || et === '~esc' || et === '~ret') {
+            const nombreRegla = et === '~imp' ? '<Salida>' : (et === '~esc' ? '<Entrada>' : '<Retorno>');
             return {
-                label: 'stat',
+                label: '<Sentencia>',
                 esTerminal: false,
                 hijos: [{
-                    label: 'accion',
+                    label: nombreRegla,
                     esTerminal: false,
                     hijos: [
                         { label: et, esTerminal: true, hijos: [] },
@@ -695,7 +696,7 @@ FUNCIONES (MAYÚSCULAS)
         // Bloque -> ... <-
         if (/^bloque:\s*Bloque/i.test(et)) {
             return {
-                label: 'bloque',
+                label: '<Bloque>',
                 esTerminal: false,
                 hijos: [
                     { label: '->', esTerminal: true, hijos: [] },
@@ -705,11 +706,11 @@ FUNCIONES (MAYÚSCULAS)
             };
         }
 
-        // Condición | expr |
+        // Condición | <Expresión> |
         if (/^condicion:/i.test(et)) {
-            const sub = construirArbolGramatical({ etiqueta: et.replace(/^condicion:\s*/i, ''), hijos: nodo.hijos });
+            const sub = construirArbolDerivacion({ etiqueta: et.replace(/^condicion:\s*/i, ''), hijos: nodo.hijos });
             return {
-                label: 'cond',
+                label: '<Condición>',
                 esTerminal: false,
                 hijos: [
                     { label: '|', esTerminal: true, hijos: [] },
@@ -719,23 +720,23 @@ FUNCIONES (MAYÚSCULAS)
             };
         }
 
-        // Envolturas valor:, izquierda:, derecha: -> se convierten en nodo expr
+        // Envolturas valor:, izquierda:, derecha: -> <Expresión>
         if (/^(?:valor|izquierda|derecha):/i.test(et)) {
-            const sub = construirArbolGramatical({ etiqueta: et.replace(/^(?:valor|izquierda|derecha):\s*/i, ''), hijos: nodo.hijos });
+            const sub = construirArbolDerivacion({ etiqueta: et.replace(/^(?:valor|izquierda|derecha):\s*/i, ''), hijos: nodo.hijos });
             return {
-                label: 'expr',
+                label: '<Expresión>',
                 esTerminal: false,
                 hijos: sub ? [sub] : []
             };
         }
 
-        // Operación '+' -> <E>
+        // Operación binaria '+'
         m = et.match(/^Operación\s+'([^']+)'/i);
         if (m) {
-            const izq = hijosOriginales[0] || { label: 'atom', esTerminal: false, hijos: [] };
-            const der = hijosOriginales[1] || { label: 'atom', esTerminal: false, hijos: [] };
+            const izq = hijosOriginales[0] || { label: '<Término>', esTerminal: false, hijos: [] };
+            const der = hijosOriginales[1] || { label: '<Término>', esTerminal: false, hijos: [] };
             return {
-                label: 'expr',
+                label: '<Expresión>',
                 esTerminal: false,
                 hijos: [
                     izq,
@@ -745,49 +746,48 @@ FUNCIONES (MAYÚSCULAS)
             };
         }
 
-        // Variable contador -> <E>
+        // Variable -> <ID> -> lexema
         m = et.match(/^Variable\s+([^\s]+)/i);
         if (m) {
             return {
-                label: 'atom',
+                label: '<ID>',
                 esTerminal: false,
                 hijos: [{ label: m[1], esTerminal: true, hijos: [] }]
             };
         }
 
-        // Literal 6 -> <E> o 'Hola' -> <S>
+        // Literal -> <Literal> -> lexema
         m = et.match(/^Literal\s+(.+?)(?:\s*->\s*<[ESDC]>)?$/i);
         if (m) {
             return {
-                label: 'atom',
+                label: '<Literal>',
                 esTerminal: false,
                 hijos: [{ label: m[1], esTerminal: true, hijos: [] }]
             };
         }
 
-        // Fallback genérico
         const limpia = et.replace(/\s*->\s*<[ESDC]>$/, '');
         return {
-            label: limpia,
+            label: hijosOriginales.length > 0 ? `<${limpia}>` : limpia,
             esTerminal: hijosOriginales.length === 0,
             hijos: hijosOriginales
         };
     }
 
     function dibujarArbolSVG(astCrudo) {
-        const raiz = construirArbolGramatical(astCrudo);
+        const raiz = construirArbolDerivacion(astCrudo);
         if (!raiz) return '';
 
-        const fontSize = 12;
-        const boxH = 24;
-        const levelGap = 48;
-        const siblingGap = 12;
+        const fontSize = 13;
+        const textH = 20;
+        const levelGap = 46;
+        const siblingGap = 14;
 
-        // 1. Medir ancho de cada caja según su texto
+        // 1. Medir ancho del texto de cada símbolo
         function medir(n) {
-            const w = Math.max(24, n.label.length * 7.6 + 14);
+            const w = Math.max(18, n.label.length * 7.8 + 8);
             n.w = w;
-            n.h = boxH;
+            n.h = textH;
             if (!n.hijos || n.hijos.length === 0) {
                 n.subW = w;
             } else {
@@ -798,7 +798,7 @@ FUNCIONES (MAYÚSCULAS)
         }
         medir(raiz);
 
-        // 2. Asignar coordenadas (x, y) centrando cada padre sobre sus hijos
+        // 2. Posicionar nodos
         let maxX = 0;
         let maxY = 0;
         function posicionar(n, leftX, depth) {
@@ -821,52 +821,44 @@ FUNCIONES (MAYÚSCULAS)
         const svgW = Math.ceil(maxX + 20);
         const svgH = Math.ceil(maxY + 20);
 
-        // Colores según tema claro (estilo libro/ANTLR) u oscuro
-        const lineCol = arbolOscuro ? '#b197fc' : '#111111';
-        const boxFill = arbolOscuro ? '#1e152b' : '#ffffff';
-        const boxStroke = arbolOscuro ? '#8252bd' : '#111111';
-        const textNonTerm = arbolOscuro ? '#74c0fc' : '#0022dd'; // Azul clásico para no terminales
-        const textTerm = arbolOscuro ? '#69db7c' : '#111111';    // Negro clásico para terminales
+        // Paleta limpia estilo libro/pizarrón
+        const lineCol = arbolOscuro ? '#8252bd' : '#333333';
+        const textNonTerm = arbolOscuro ? '#d0bfff' : '#1a1a1a';
+        const textTerm = arbolOscuro ? '#69db7c' : '#0b6623';
 
-        // 3. Generar líneas con punta de flecha y rectángulos SVG
+        // 3. Dibujar SOLO líneas simples y texto limpio (sin rectángulos ni puntas de flecha)
         let edges = '';
-        let nodes = '';
+        let labels = '';
 
         function renderElementos(n) {
             if (n.hijos) {
                 for (const h of n.hijos) {
                     const x1 = n.x.toFixed(1);
-                    const y1 = (n.y + n.h).toFixed(1);
+                    const y1 = (n.y + n.h + 1).toFixed(1);
                     const x2 = h.x.toFixed(1);
-                    const y2 = (h.y - 1).toFixed(1);
-                    edges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lineCol}" stroke-width="1.25" marker-end="url(#arrow)" />`;
+                    const y2 = (h.y - 2).toFixed(1);
+                    edges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lineCol}" stroke-width="1.3" />`;
                     renderElementos(h);
                 }
             }
 
-            const rx = (n.x - n.w / 2).toFixed(1);
-            const ry = n.y.toFixed(1);
             const textColor = n.esTerminal ? textTerm : textNonTerm;
-            nodes += `
-                <g>
-                    <rect x="${rx}" y="${ry}" width="${n.w.toFixed(1)}" height="${n.h}" fill="${boxFill}" stroke="${boxStroke}" stroke-width="1.3" />
-                    <text x="${n.x.toFixed(1)}" y="${(n.y + n.h / 2 + 4).toFixed(1)}" text-anchor="middle"
-                          font-family="Consolas, monospace" font-size="${fontSize}" font-weight="bold" fill="${textColor}">
-                        ${escaparHTML(n.label)}
-                    </text>
-                </g>`;
+            const weight = n.esTerminal ? 'normal' : 'bold';
+            const decoration = n.esTerminal ? 'underline' : 'none';
+
+            labels += `
+                <text x="${n.x.toFixed(1)}" y="${(n.y + 14).toFixed(1)}" text-anchor="middle"
+                      font-family="Consolas, 'Courier New', monospace" font-size="${fontSize}"
+                      font-weight="${weight}" text-decoration="${decoration}" fill="${textColor}">
+                    ${escaparHTML(n.label)}
+                </text>`;
         }
         renderElementos(raiz);
 
         return `
             <svg id="astSvg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-                        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="${lineCol}" />
-                    </marker>
-                </defs>
                 ${edges}
-                ${nodes}
+                ${labels}
             </svg>`;
     }
 
