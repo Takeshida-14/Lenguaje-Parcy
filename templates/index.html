@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Lenguaje Parcy — Editor Web</title>
     <style>
         :root {
@@ -34,23 +34,31 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 10px 18px;
+            padding: 8px 14px;
             background: var(--morado-oscuro);
             border-bottom: 1px solid var(--morado-claro);
-            flex-wrap: wrap;
             gap: 8px;
         }
-        .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .toolbar {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            overflow-x: auto;
+            scrollbar-width: none;
+            padding-bottom: 2px;
+        }
+        .toolbar::-webkit-scrollbar { display: none; }
         button, select {
             font-family: inherit;
             font-size: 13px;
             font-weight: 700;
-            padding: 7px 14px;
+            padding: 7px 12px;
             border-radius: 6px;
             border: 1px solid #483263;
             background: var(--morado-claro);
             color: var(--tinta);
             cursor: pointer;
+            white-space: nowrap;
             transition: 0.15s;
         }
         button:hover, select:hover { background: var(--morado-hover); color: white; }
@@ -60,20 +68,34 @@
             border-color: var(--morado-hover);
         }
         button.btn-primary:hover { background: var(--morado-hover); }
-        .brand { font-size: 18px; font-weight: 800; color: #d0bfff; }
+        .brand {
+            font-size: 17px;
+            font-weight: 800;
+            color: #d0bfff;
+            white-space: nowrap;
+        }
         main {
             flex: 1;
             display: grid;
-            grid-template-columns: minmax(320px, 0.58fr) minmax(0, 1.42fr);
-            gap: 12px;
-            padding: 12px;
+            grid-template-columns: minmax(310px, 0.56fr) minmax(0, 1.44fr);
+            gap: 10px;
+            padding: 10px;
             overflow: hidden;
             width: 100%;
         }
         @media (max-width: 900px) {
-            body { height: auto; overflow: auto; }
-            main { grid-template-columns: 1fr; height: auto; }
-            .editor-box, .panel-box { min-height: 420px; }
+            body { height: auto; min-height: 100vh; overflow-y: auto; }
+            header { padding: 8px 10px; }
+            .brand { display: none; }
+            main {
+                grid-template-columns: 1fr;
+                height: auto;
+                overflow: visible;
+                padding: 8px;
+                gap: 8px;
+            }
+            .editor-box { height: 42vh; min-height: 270px; }
+            .panel-box { height: 52vh; min-height: 360px; }
         }
         .editor-box, .panel-box {
             display: flex;
@@ -86,19 +108,18 @@
         }
         .editor-wrap { flex: 1; display: flex; overflow: hidden; }
         #lineas {
-            width: 46px;
+            width: 40px;
             background: var(--morado-claro);
             color: var(--gris);
             font-family: 'Consolas', monospace;
             font-size: 14px;
             line-height: 1.5;
-            padding: 12px 8px;
+            padding: 10px 6px;
             text-align: right;
             user-select: none;
             overflow: hidden;
             flex-shrink: 0;
         }
-        /* Contenedor superpuesto para resaltado de sintaxis */
         .code-container {
             position: relative;
             flex: 1;
@@ -112,7 +133,7 @@
             width: 100%;
             height: 100%;
             margin: 0;
-            padding: 12px;
+            padding: 10px;
             border: none;
             font-family: 'Consolas', monospace;
             font-size: 14px;
@@ -140,7 +161,33 @@
             background: rgba(107, 63, 160, 0.55);
             color: transparent;
         }
-        /* Colores de tokens (mismos que editor.py) */
+
+        /* Barra rápida de símbolos Parcy (muy útil en teléfono) */
+        .symbol-bar {
+            display: flex;
+            gap: 5px;
+            padding: 6px 8px;
+            background: var(--morado-oscuro);
+            border-top: 1px solid var(--morado-claro);
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        .symbol-bar::-webkit-scrollbar { display: none; }
+        .symbol-bar button {
+            padding: 5px 10px;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+            background: #2c1c40;
+            border: 1px solid #4e356d;
+            color: #e599f7;
+            flex-shrink: 0;
+        }
+        .symbol-bar button:active {
+            background: var(--morado);
+            color: white;
+        }
+
+        /* Colores de tokens */
         .tok-operador  { color: #b197fc; }
         .tok-numero    { color: #f783ac; }
         .tok-funcion   { color: #ffa94d; font-weight: bold; }
@@ -156,22 +203,25 @@
             background: var(--morado-oscuro);
             border-bottom: 1px solid var(--morado-claro);
             overflow-x: auto;
+            scrollbar-width: none;
         }
+        .tabs::-webkit-scrollbar { display: none; }
         .tab {
-            padding: 9px 14px;
-            font-size: 13px;
+            padding: 9px 12px;
+            font-size: 12.5px;
             font-weight: 700;
             cursor: pointer;
             border: none;
             background: transparent;
             border-radius: 0;
             color: var(--gris);
+            flex-shrink: 0;
         }
         .tab:hover { color: white; background: var(--morado-claro); }
         .tab.active { background: var(--morado); color: white; }
         .tab-content {
             flex: 1;
-            padding: 12px;
+            padding: 10px;
             overflow: auto;
             display: none;
             font-family: 'Consolas', monospace;
@@ -198,11 +248,12 @@
         .log-titulo { color: #d0bfff; font-weight: bold; margin: 6px 0; }
         #tab-python { background: #110b19; color: #a6e3a1; white-space: pre; }
 
-        /* Diagrama visual de Árbol Sintáctico compacto */
+        /* Diagrama visual de Árbol Sintáctico ultra-compacto */
         #tab-ast {
             overflow: auto;
-            padding: 12px;
+            padding: 10px;
             position: relative;
+            touch-action: pan-x pan-y;
         }
         .ast-controls {
             position: sticky;
@@ -210,26 +261,26 @@
             left: 0;
             z-index: 10;
             display: inline-flex;
-            gap: 6px;
-            background: rgba(36, 23, 52, 0.92);
-            padding: 5px 8px;
+            gap: 5px;
+            background: rgba(36, 23, 52, 0.94);
+            padding: 4px 7px;
             border-radius: 6px;
             border: 1px solid var(--morado-claro);
-            margin-bottom: 10px;
+            margin-bottom: 8px;
         }
         .ast-controls button {
-            padding: 3px 9px;
-            font-size: 12px;
+            padding: 3px 8px;
+            font-size: 11.5px;
         }
         .ast-canvas {
             display: inline-flex;
             justify-content: center;
             min-width: 100%;
             transform-origin: top left;
-            transition: transform 0.15s ease;
+            transition: transform 0.12s ease;
         }
         .tree ul {
-            padding-top: 16px;
+            padding-top: 13px;
             position: relative;
             display: flex;
             justify-content: center;
@@ -238,12 +289,11 @@
         .tree li {
             list-style-type: none;
             position: relative;
-            padding: 16px 4px 0 4px;
+            padding: 13px 2px 0 2px;
             display: flex;
             flex-direction: column;
             align-items: center;
         }
-        /* Conectores más estilizados tipo árbol */
         .tree li::before, .tree li::after {
             content: '';
             position: absolute;
@@ -251,7 +301,7 @@
             right: 50%;
             border-top: 1.5px solid #9775fa;
             width: 50%;
-            height: 16px;
+            height: 13px;
         }
         .tree li::after {
             right: auto;
@@ -269,10 +319,10 @@
         }
         .tree li:last-child::before {
             border-right: 1.5px solid #9775fa;
-            border-radius: 0 10px 0 0;
+            border-radius: 0 8px 0 0;
         }
         .tree li:first-child::after {
-            border-radius: 10px 0 0 0;
+            border-radius: 8px 0 0 0;
         }
         .tree ul ul::before {
             content: '';
@@ -281,40 +331,58 @@
             left: 50%;
             border-left: 1.5px solid #9775fa;
             width: 0;
-            height: 16px;
+            height: 13px;
         }
-        /* Nodos compactos tipo píldora/árbol */
+
+        /* Apilar hojas en vertical para ahorrar hasta 50% de ancho */
+        .tree ul.leaf-stack {
+            flex-direction: column;
+            align-items: center;
+            padding-top: 10px;
+            gap: 4px;
+        }
+        .tree ul.leaf-stack::before {
+            height: 10px;
+        }
+        .tree ul.leaf-stack > li {
+            padding: 0;
+        }
+        .tree ul.leaf-stack > li::before,
+        .tree ul.leaf-stack > li::after {
+            display: none;
+        }
+
+        /* Nodos compactos */
         .ast-node {
             background: #2b1b3d;
             border: 1.5px solid #7950f2;
-            border-radius: 14px;
-            padding: 4px 10px;
+            border-radius: 11px;
+            padding: 3px 7px;
             text-align: center;
             color: #ece4f5;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-            max-width: 155px;
-            line-height: 1.25;
-            transition: transform 0.15s, border-color 0.15s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+            max-width: 118px;
+            line-height: 1.15;
+            transition: transform 0.12s, border-color 0.12s;
         }
         .ast-node:hover {
             border-color: #e599f7;
-            transform: scale(1.05);
+            transform: scale(1.06);
             z-index: 5;
         }
         .ast-node .ast-title {
             display: block;
             font-weight: bold;
             color: #e599f7;
-            font-size: 11px;
+            font-size: 10px;
             word-wrap: break-word;
         }
         .ast-node .ast-meta {
             display: block;
-            font-size: 9.5px;
+            font-size: 8.5px;
             color: #9c8ab3;
             margin-top: 1px;
         }
-        /* Nodos hoja en verde tipo hojas de árbol */
         .ast-node.is-leaf {
             background: #172b24;
             border-color: #2f9e44;
@@ -325,21 +393,21 @@
 
         dialog {
             margin: auto;
-            padding: 20px;
+            padding: 18px;
             border-radius: 10px;
             border: 2px solid var(--morado);
             background: var(--morado-oscuro);
             color: var(--tinta);
-            max-width: 650px;
-            width: 90%;
+            max-width: 620px;
+            width: 92%;
             max-height: 85vh;
         }
-        dialog pre { font-family: 'Consolas', monospace; font-size: 13px; white-space: pre-wrap; margin-top: 12px; }
+        dialog pre { font-family: 'Consolas', monospace; font-size: 12.5px; white-space: pre-wrap; margin-top: 10px; }
         footer {
             background: var(--morado-oscuro);
             color: var(--gris);
-            padding: 5px 18px;
-            font-size: 12px;
+            padding: 4px 14px;
+            font-size: 11.5px;
             display: flex;
             justify-content: space-between;
             border-top: 1px solid var(--morado-claro);
@@ -353,7 +421,7 @@
         <button onclick="nuevo()">Nuevo</button>
         <button onclick="document.getElementById('fileInput').click()">Abrir</button>
         <input type="file" id="fileInput" accept=".cy,.x,.txt" style="display:none" onchange="abrirArchivo(event)">
-        <button onclick="descargar()">Guardar (.cy)</button>
+        <button onclick="descargar()">Guardar</button>
         <button onclick="ejecutar(true)">Analizar</button>
         <button class="btn-primary" onclick="ejecutar(false)">▶ Ejecutar</button>
         <select onchange="cargarEjemplo(this.value)">
@@ -379,6 +447,18 @@
 </textarea>
             </div>
         </div>
+        <div class="symbol-bar" title="Toca para insertar símbolos de Parcy">
+            <button type="button" onclick="insertarSimbolo('->')">-&gt;</button>
+            <button type="button" onclick="insertarSimbolo('<-')">&lt;-</button>
+            <button type="button" onclick="insertarSimbolo('| |', 2)">| |</button>
+            <button type="button" onclick="insertarSimbolo(' : ')">:</button>
+            <button type="button" onclick="insertarSimbolo('<E> ')">&lt;E&gt;</button>
+            <button type="button" onclick="insertarSimbolo('<D> ')">&lt;D&gt;</button>
+            <button type="button" onclick="insertarSimbolo('<S> ')">&lt;S&gt;</button>
+            <button type="button" onclick="insertarSimbolo('<C> ')">&lt;C&gt;</button>
+            <button type="button" onclick="insertarSimbolo('~imp(\"\")', 6)">~imp</button>
+            <button type="button" onclick="insertarSimbolo('~esc()')">~esc</button>
+        </div>
     </div>
 
     <div class="panel-box">
@@ -387,8 +467,8 @@
             <button class="tab" id="btn-tab-errores" onclick="verTab('errores', this)">Errores</button>
             <button class="tab" onclick="verTab('tokens', this)">Tokens</button>
             <button class="tab" onclick="verTab('ast', this)">Árbol sintáctico</button>
-            <button class="tab" onclick="verTab('simbolos', this)">Tabla de símbolos</button>
-            <button class="tab" onclick="verTab('python', this)">Código Python</button>
+            <button class="tab" onclick="verTab('simbolos', this)">Símbolos</button>
+            <button class="tab" onclick="verTab('python', this)">Python</button>
         </div>
 
         <div id="tab-consola" class="tab-content active">Listo para ejecutar código en Parcy.</div>
@@ -455,7 +535,7 @@ FUNCIONES (MAYÚSCULAS)
         <div id="camposEntrada" style="display:flex; flex-direction:column; gap:12px; margin-bottom:18px;"></div>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
             <button type="button" onclick="document.getElementById('modalEntrada').close()">Cancelar</button>
-            <button type="submit" class="btn-primary">▶ Continuar ejecución</button>
+            <button type="submit" class="btn-primary">▶ Continuar</button>
         </div>
     </form>
 </dialog>
@@ -472,8 +552,17 @@ FUNCIONES (MAYÚSCULAS)
             .replace(/>/g, "&gt;");
     }
 
+    function insertarSimbolo(texto, posCursor) {
+        const inicio = editor.selectionStart;
+        const fin = editor.selectionEnd;
+        editor.value = editor.value.substring(0, inicio) + texto + editor.value.substring(fin);
+        const nuevaPos = posCursor !== undefined ? inicio + posCursor : inicio + texto.length;
+        editor.focus();
+        editor.selectionStart = editor.selectionEnd = nuevaPos;
+        actualizarEditor();
+    }
+
     function colorearCodigo(codigo) {
-        // Expresión regular maestra en orden de prioridad para Parcy
         const regex = /("[^"\n]*"?|'[^'\n]')|(\b\w+\.(?:x|cy)\b)|(~(?:imp|esc|ret)\b)|(\b(?:use|si|mientras)\b)|(<[ESDC]>)|(->|<-)|(\^[A-Z][A-Z0-9_]*\^|\b[A-Z][A-Z0-9_]*\b)|(\b\d+(?:\.\d+)?\b)|([+\-*/\\<>=&!:|,])/g;
         let resultado = "";
         let ultimoIndice = 0;
@@ -531,6 +620,9 @@ FUNCIONES (MAYÚSCULAS)
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         btn.classList.add('active');
         document.getElementById('tab-' + nombre).classList.add('active');
+        if (nombre === 'ast') {
+            setTimeout(ajustarAST, 30);
+        }
     }
 
     function nuevo() {
@@ -569,30 +661,89 @@ FUNCIONES (MAYÚSCULAS)
         }
     }
 
+    // Acorta textos largos para que el árbol sea más angosto y legible
+    function acortarEtiqueta(texto) {
+        return texto
+            .replace(/^Declaración\s+/i, '')
+            .replace(/^Asignación\s+/i, '')
+            .replace(/^Operación\s+/i, 'Op ')
+            .replace(/^Variable\s+/i, '')
+            .replace(/^Literal\s+/i, '')
+            .replace(/^condicion:\s*/i, 'cond: ')
+            .replace(/^izquierda:\s*/i, 'izq: ')
+            .replace(/^derecha:\s*/i, 'der: ')
+            .replace(/^bloque:\s*Bloque\s*->\s*<-/i, 'Bloque');
+    }
+
     function renderAST(nodo) {
         if (!nodo) return '';
         const esHoja = !nodo.hijos || nodo.hijos.length === 0;
-        const etiquetaSegura = escaparHTML(nodo.etiqueta);
-        const lineaTexto = nodo.linea ? `Línea ${nodo.linea}` : 'Raíz';
+        const etiquetaCorta = escaparHTML(acortarEtiqueta(nodo.etiqueta));
+        const lineaTexto = nodo.linea ? `L${nodo.linea}` : 'Raíz';
 
         let html = `<li>
-            <div class="ast-node ${esHoja ? 'is-leaf' : ''}">
-                <span class="ast-title">${etiquetaSegura}</span>
+            <div class="ast-node ${esHoja ? 'is-leaf' : ''}" title="${escaparHTML(nodo.etiqueta)}">
+                <span class="ast-title">${etiquetaCorta}</span>
                 <span class="ast-meta">${lineaTexto}</span>
             </div>`;
 
         if (!esHoja) {
-            html += '<ul>' + nodo.hijos.map(renderAST).join('') + '</ul>';
+            // Si todos los hijos son hojas, apilarlos verticalmente para ahorrar ancho
+            const todosSonHojas = nodo.hijos.length > 1 && nodo.hijos.every(h => !h.hijos || h.hijos.length === 0);
+            html += `<ul class="${todosSonHojas ? 'leaf-stack' : ''}">` + nodo.hijos.map(renderAST).join('') + '</ul>';
         }
         return html + '</li>';
     }
 
     let escalaAST = 0.85;
     function zoomAST(delta) {
-        escalaAST = delta === 0 ? 1 : Math.min(1.5, Math.max(0.4, +(escalaAST + delta).toFixed(2)));
+        escalaAST = delta === 0 ? 1 : Math.min(1.6, Math.max(0.35, +(escalaAST + delta).toFixed(2)));
         const canvas = document.getElementById('astCanvas');
         if (canvas) canvas.style.transform = `scale(${escalaAST})`;
     }
+
+    function ajustarAST() {
+        const contenedor = document.getElementById('tab-ast');
+        const canvas = document.getElementById('astCanvas');
+        const tree = canvas ? canvas.querySelector('.tree') : null;
+        if (!contenedor || !canvas || !tree) return;
+
+        canvas.style.transform = 'scale(1)';
+        const anchoDisponible = contenedor.clientWidth - 24;
+        const anchoArbol = tree.scrollWidth;
+        if (anchoArbol > 0 && anchoDisponible > 0) {
+            escalaAST = Math.min(1, Math.max(0.35, +(anchoDisponible / anchoArbol).toFixed(2)));
+            canvas.style.transform = `scale(${escalaAST})`;
+        }
+    }
+
+    // Soporte táctil de pellizco (pinch-to-zoom) en el árbol para celulares
+    const tabAst = document.getElementById('tab-ast');
+    let distInicialPinch = 0;
+    let escalaInicialPinch = 0.85;
+
+    tabAst.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+            distInicialPinch = Math.hypot(
+                e.touches[0].clientX - e.touches[1].clientX,
+                e.touches[0].clientY - e.touches[1].clientY
+            );
+            escalaInicialPinch = escalaAST;
+        }
+    }, { passive: true });
+
+    tabAst.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && distInicialPinch > 0) {
+            const distActual = Math.hypot(
+                e.touches[0].clientX - e.touches[1].clientX,
+                e.touches[0].clientY - e.touches[1].clientY
+            );
+            const factor = distActual / distInicialPinch;
+            escalaAST = Math.min(1.6, Math.max(0.35, +(escalaInicialPinch * factor).toFixed(2)));
+            const canvas = document.getElementById('astCanvas');
+            if (canvas) canvas.style.transform = `scale(${escalaAST})`;
+        }
+    }, { passive: true });
 
     function detectarEntradas(codigo) {
         const lineas = codigo.split('\n');
@@ -679,14 +830,14 @@ FUNCIONES (MAYÚSCULAS)
             `<tr><td>${e.fase}</td><td>${e.linea}</td><td>${e.mensaje}</td></tr>`
         ).join('');
 
-        escalaAST = 0.85;
         document.getElementById('tab-ast').innerHTML = data.ast
             ? `<div class="ast-controls">
-                   <button type="button" onclick="zoomAST(-0.1)">➖ Alejar</button>
+                   <button type="button" onclick="zoomAST(-0.12)">➖</button>
+                   <button type="button" onclick="ajustarAST()">Ajustar</button>
                    <button type="button" onclick="zoomAST(0)">100%</button>
-                   <button type="button" onclick="zoomAST(0.1)">➕ Acercar</button>
+                   <button type="button" onclick="zoomAST(0.12)">➕</button>
                </div>
-               <div class="ast-canvas" id="astCanvas" style="transform: scale(0.85);">
+               <div class="ast-canvas" id="astCanvas">
                    <div class="tree"><ul>${renderAST(data.ast)}</ul></div>
                </div>`
             : '';
