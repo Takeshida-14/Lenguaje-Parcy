@@ -1,6 +1,6 @@
 use principal.x
 <E> valor_1 : ~esc(~imp("ingrese valor"))
-~imp("ingrese decimal")
+~imp("ingrese racional")
 <D> valor_2 : ~esc()
 ~imp("El primer valor fue ", valor_1)
 ~imp(valor_2)
