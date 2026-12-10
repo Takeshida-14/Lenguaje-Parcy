@@ -29,18 +29,19 @@
             flex-direction: column;
             overflow: hidden;
         }
-        header {
+header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 8px 14px;
+            padding: 12px 18px;
             background: var(--morado-oscuro);
             border-bottom: 1px solid var(--morado-claro);
-            gap: 8px;
+            gap: 12px;
+            min-height: 62px;
         }
         .toolbar {
             display: flex;
-            gap: 6px;
+            gap: 7px;
             align-items: center;
             overflow-x: auto;
             scrollbar-width: none;
@@ -68,10 +69,21 @@
         }
         button.btn-primary:hover { background: var(--morado-hover); }
         .brand {
-            font-size: 17px;
-            font-weight: 800;
-            color: #d0bfff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 21px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #ffffff;
             white-space: nowrap;
+            user-select: none;
+            flex-shrink: 0;
+        }
+        .brand svg {
+            width: 34px;
+            height: 34px;
+            filter: drop-shadow(0 0 6px rgba(208, 191, 255, 0.45));
         }
         main {
             flex: 1;
@@ -84,8 +96,9 @@
         }
         @media (max-width: 900px) {
             body { height: auto; min-height: 100vh; overflow-y: auto; }
-            header { padding: 8px 10px; }
-            .brand { display: none; }
+            header { padding: 10px 12px; min-height: 54px; }
+            .brand { font-size: 17px; letter-spacing: 2px; gap: 6px; }
+            .brand svg { width: 26px; height: 26px; }
             main {
                 grid-template-columns: 1fr;
                 height: auto;
@@ -254,10 +267,6 @@
             position: relative;
             touch-action: pan-x pan-y;
             background: #ffffff;
-            transition: background 0.2s;
-        }
-        #tab-ast.dark-tree {
-            background: #140d1d;
         }
         .ast-controls {
             position: sticky;
@@ -328,7 +337,30 @@
         </select>
         <button onclick="document.getElementById('modalManual').showModal()">Manual</button>
     </div>
-    <div class="brand">Lenguaje Parcy</div>
+    <div class="brand" title="Lenguaje Parcy">
+        <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Oreja izquierda -->
+            <path d="M 66 56 C 48 16, 16 24, 24 66 C 30 92, 50 92, 56 82" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Oreja derecha -->
+            <path d="M 134 56 C 152 16, 184 24, 176 66 C 170 92, 150 92, 144 82" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Parte superior de la cabeza -->
+            <path d="M 66 56 Q 100 42 134 56" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="round"/>
+            <!-- Mejillas y hocico -->
+            <path d="M 54 84 C 46 112, 66 134, 88 154 C 95 160, 105 160, 112 154 C 134 134, 154 112, 146 84" stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Ojos -->
+            <path d="M 70 98 Q 84 103 91 114" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round"/>
+            <path d="M 130 98 Q 116 103 109 114" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round"/>
+            <!-- Bigotes izquierdos -->
+            <path d="M 72 138 L 28 136" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M 74 146 L 26 158" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M 78 154 L 46 176" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+            <!-- Bigotes derechos -->
+            <path d="M 128 138 L 172 136" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M 126 146 L 174 158" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M 122 154 L 154 176" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+        </svg>
+        <span>PARCY</span>
+    </div>
 </header>
 
 <main>
@@ -441,7 +473,6 @@ FUNCIONES (MAYÚSCULAS)
     const resaltado = document.getElementById('resaltado');
     const lineasDiv = document.getElementById('lineas');
     let ultimoAST = null;
-    let arbolOscuro = false;
 
     function escaparHTML(texto) {
         return texto
@@ -561,10 +592,10 @@ FUNCIONES (MAYÚSCULAS)
 
     /* =====================================================================
        ÁRBOL DE DERIVACIÓN CLÁSICO DE COMPILADORES (TEXTO PURO + RAMAS)
-       No terminales: <Programa>, <Sentencia>, <Declaración>, <Expresión>...
+       No terminales: <Programa>, <Uso>, <Declaración>, <Expresión>...
        Terminales: lexemas exactos en las hojas (use, <E>, contador, :, 1...)
        ===================================================================== */
-function construirArbolDerivacion(nodo) {
+    function construirArbolDerivacion(nodo) {
         if (!nodo) return null;
         const et = nodo.etiqueta.trim();
         const hijosOriginales = (nodo.hijos || []).map(construirArbolDerivacion).filter(Boolean);
@@ -784,9 +815,9 @@ function construirArbolDerivacion(nodo) {
         const svgW = Math.ceil(maxX + 20);
         const svgH = Math.ceil(maxY + 20);
 
-        const lineCol = arbolOscuro ? '#8252bd' : '#333333';
-        const textNonTerm = arbolOscuro ? '#d0bfff' : '#1a1a1a';
-        const textTerm = arbolOscuro ? '#69db7c' : '#0b6623';
+        const lineCol = '#333333';
+        const textNonTerm = '#1a1a1a';
+        const textTerm = '#0b6623';
 
         let edges = '';
         let labels = '';
@@ -829,28 +860,17 @@ function construirArbolDerivacion(nodo) {
             tabAst.innerHTML = '';
             return;
         }
-        tabAst.classList.toggle('dark-tree', arbolOscuro);
         tabAst.innerHTML = `
             <div class="ast-controls">
                 <button type="button" onclick="zoomAST(-0.12)">➖</button>
                 <button type="button" onclick="ajustarAST()">Ajustar</button>
                 <button type="button" onclick="zoomAST(0)">100%</button>
                 <button type="button" onclick="zoomAST(0.12)">➕</button>
-                <button type="button" onclick="alternarTemaArbol()">${arbolOscuro ? '☀️ Claro' : '🌙 Oscuro'}</button>
             </div>
             <div class="ast-canvas" id="astCanvas">
                 ${dibujarArbolSVG(ultimoAST)}
             </div>`;
         ajustarAST();
-    }
-
-    function alternarTemaArbol() {
-        arbolOscuro = !arbolOscuro;
-        const escalaActual = escalaAST;
-        renderizarContenedorAST();
-        escalaAST = escalaActual;
-        const canvas = document.getElementById('astCanvas');
-        if (canvas) canvas.style.transform = `scale(${escalaAST})`;
     }
 
     let escalaAST = 1;
