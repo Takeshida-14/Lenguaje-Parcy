@@ -12,7 +12,6 @@
             --morado-claro: #35244a;
             --fondo: #1a1126;
             --fondo-editor: #140d1d;
-            --fondo-tabla: #1e152b;
             --tinta: #ece4f5;
             --gris: #9c8ab3;
             --verde: #69db7c;
@@ -95,7 +94,7 @@
                 gap: 8px;
             }
             .editor-box { height: 42vh; min-height: 270px; }
-            .panel-box { height: 52vh; min-height: 360px; }
+            .panel-box { height: 55vh; min-height: 380px; }
         }
         .editor-box, .panel-box {
             display: flex;
@@ -162,7 +161,7 @@
             color: transparent;
         }
 
-        /* Barra rápida de símbolos Parcy (muy útil en teléfono) */
+        /* Barra rápida de símbolos Parcy */
         .symbol-bar {
             display: flex;
             gap: 5px;
@@ -248,12 +247,17 @@
         .log-titulo { color: #d0bfff; font-weight: bold; margin: 6px 0; }
         #tab-python { background: #110b19; color: #a6e3a1; white-space: pre; }
 
-        /* Diagrama visual de Árbol Sintáctico ultra-compacto */
+        /* Contenedor del Árbol de Derivación estilo ANTLR/Graphviz */
         #tab-ast {
             overflow: auto;
-            padding: 10px;
+            padding: 8px;
             position: relative;
             touch-action: pan-x pan-y;
+            background: #ffffff; /* Estilo clásico blanco por defecto como en compiladores */
+            transition: background 0.2s;
+        }
+        #tab-ast.dark-tree {
+            background: #140d1d;
         }
         .ast-controls {
             position: sticky;
@@ -262,133 +266,25 @@
             z-index: 10;
             display: inline-flex;
             gap: 5px;
-            background: rgba(36, 23, 52, 0.94);
+            background: rgba(36, 23, 52, 0.92);
             padding: 4px 7px;
             border-radius: 6px;
             border: 1px solid var(--morado-claro);
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
         .ast-controls button {
             padding: 3px 8px;
             font-size: 11.5px;
         }
         .ast-canvas {
-            display: inline-flex;
-            justify-content: center;
+            display: inline-block;
             min-width: 100%;
             transform-origin: top left;
             transition: transform 0.12s ease;
         }
-        .tree ul {
-            padding-top: 13px;
-            position: relative;
-            display: flex;
-            justify-content: center;
-            padding-left: 0;
-        }
-        .tree li {
-            list-style-type: none;
-            position: relative;
-            padding: 13px 2px 0 2px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        .tree li::before, .tree li::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            right: 50%;
-            border-top: 1.5px solid #9775fa;
-            width: 50%;
-            height: 13px;
-        }
-        .tree li::after {
-            right: auto;
-            left: 50%;
-            border-left: 1.5px solid #9775fa;
-        }
-        .tree li:only-child::after, .tree li:only-child::before {
-            display: none;
-        }
-        .tree li:only-child {
-            padding-top: 0;
-        }
-        .tree li:first-child::before, .tree li:last-child::after {
-            border: 0 none;
-        }
-        .tree li:last-child::before {
-            border-right: 1.5px solid #9775fa;
-            border-radius: 0 8px 0 0;
-        }
-        .tree li:first-child::after {
-            border-radius: 8px 0 0 0;
-        }
-        .tree ul ul::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 50%;
-            border-left: 1.5px solid #9775fa;
-            width: 0;
-            height: 13px;
-        }
-
-        /* Apilar hojas en vertical para ahorrar hasta 50% de ancho */
-        .tree ul.leaf-stack {
-            flex-direction: column;
-            align-items: center;
-            padding-top: 10px;
-            gap: 4px;
-        }
-        .tree ul.leaf-stack::before {
-            height: 10px;
-        }
-        .tree ul.leaf-stack > li {
-            padding: 0;
-        }
-        .tree ul.leaf-stack > li::before,
-        .tree ul.leaf-stack > li::after {
-            display: none;
-        }
-
-        /* Nodos compactos */
-        .ast-node {
-            background: #2b1b3d;
-            border: 1.5px solid #7950f2;
-            border-radius: 11px;
-            padding: 3px 7px;
-            text-align: center;
-            color: #ece4f5;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
-            max-width: 118px;
-            line-height: 1.15;
-            transition: transform 0.12s, border-color 0.12s;
-        }
-        .ast-node:hover {
-            border-color: #e599f7;
-            transform: scale(1.06);
-            z-index: 5;
-        }
-        .ast-node .ast-title {
+        .ast-canvas svg {
             display: block;
-            font-weight: bold;
-            color: #e599f7;
-            font-size: 10px;
-            word-wrap: break-word;
-        }
-        .ast-node .ast-meta {
-            display: block;
-            font-size: 8.5px;
-            color: #9c8ab3;
-            margin-top: 1px;
-        }
-        .ast-node.is-leaf {
-            background: #172b24;
-            border-color: #2f9e44;
-        }
-        .ast-node.is-leaf .ast-title {
-            color: #69db7c;
+            margin: 0 auto;
         }
 
         dialog {
@@ -544,6 +440,8 @@ FUNCIONES (MAYÚSCULAS)
     const editor = document.getElementById('codigo');
     const resaltado = document.getElementById('resaltado');
     const lineasDiv = document.getElementById('lineas');
+    let ultimoAST = null;
+    let arbolOscuro = false;
 
     function escaparHTML(texto) {
         return texto
@@ -620,7 +518,7 @@ FUNCIONES (MAYÚSCULAS)
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
         btn.classList.add('active');
         document.getElementById('tab-' + nombre).classList.add('active');
-        if (nombre === 'ast') {
+        if (nombre === 'ast' && ultimoAST) {
             setTimeout(ajustarAST, 30);
         }
     }
@@ -661,43 +559,350 @@ FUNCIONES (MAYÚSCULAS)
         }
     }
 
-    // Acorta textos largos para que el árbol sea más angosto y legible
-    function acortarEtiqueta(texto) {
-        return texto
-            .replace(/^Declaración\s+/i, '')
-            .replace(/^Asignación\s+/i, '')
-            .replace(/^Operación\s+/i, 'Op ')
-            .replace(/^Variable\s+/i, '')
-            .replace(/^Literal\s+/i, '')
-            .replace(/^condicion:\s*/i, 'cond: ')
-            .replace(/^izquierda:\s*/i, 'izq: ')
-            .replace(/^derecha:\s*/i, 'der: ')
-            .replace(/^bloque:\s*Bloque\s*->\s*<-/i, 'Bloque');
-    }
+    /* =====================================================================
+       TRANSFORMACIÓN Y RENDERIZADO DE ÁRBOL DE DERIVACIÓN (ESTILO ANTLR)
+       Convierte el árbol sintáctico a reglas gramaticales + tokens terminales
+       con cajas rectangulares y flechas diagonales SVG.
+       ===================================================================== */
+    function construirArbolGramatical(nodo) {
+        if (!nodo) return null;
+        const et = nodo.etiqueta.trim();
+        const hijosOriginales = (nodo.hijos || []).map(construirArbolGramatical).filter(Boolean);
 
-    function renderAST(nodo) {
-        if (!nodo) return '';
-        const esHoja = !nodo.hijos || nodo.hijos.length === 0;
-        const etiquetaCorta = escaparHTML(acortarEtiqueta(nodo.etiqueta));
-        const lineaTexto = nodo.linea ? `L${nodo.linea}` : 'Raíz';
-
-        let html = `<li>
-            <div class="ast-node ${esHoja ? 'is-leaf' : ''}" title="${escaparHTML(nodo.etiqueta)}">
-                <span class="ast-title">${etiquetaCorta}</span>
-                <span class="ast-meta">${lineaTexto}</span>
-            </div>`;
-
-        if (!esHoja) {
-            // Si todos los hijos son hojas, apilarlos verticalmente para ahorrar ancho
-            const todosSonHojas = nodo.hijos.length > 1 && nodo.hijos.every(h => !h.hijos || h.hijos.length === 0);
-            html += `<ul class="${todosSonHojas ? 'leaf-stack' : ''}">` + nodo.hijos.map(renderAST).join('') + '</ul>';
+        // Raíz del programa
+        if (et === 'Programa') {
+            return {
+                label: '<grammar prog>',
+                esTerminal: false,
+                hijos: [{ label: 'prog', esTerminal: false, hijos: hijosOriginales }]
+            };
         }
-        return html + '</li>';
+
+        // Sentencia use: use principal.x -> stat -> [use, principal.x]
+        let m = et.match(/^uso:\s*use\s+(.+)$/i);
+        if (m) {
+            return {
+                label: 'stat',
+                esTerminal: false,
+                hijos: [
+                    { label: 'use', esTerminal: true, hijos: [] },
+                    { label: m[1], esTerminal: true, hijos: [] }
+                ]
+            };
+        }
+
+        // Declaración: Declaración <E> contador -> stat -> [decl, <E>, contador, :, expr...]
+        m = et.match(/^Declaración\s+(<[ESDC]>)\s+(.+)$/i);
+        if (m) {
+            const hijosDecl = [
+                { label: m[1], esTerminal: true, hijos: [] },
+                { label: m[2], esTerminal: true, hijos: [] }
+            ];
+            if (hijosOriginales.length > 0) {
+                hijosDecl.push({ label: ':', esTerminal: true, hijos: [] });
+                hijosDecl.push(...hijosOriginales);
+            }
+            return {
+                label: 'stat',
+                esTerminal: false,
+                hijos: [{ label: 'decl', esTerminal: false, hijos: hijosDecl }]
+            };
+        }
+
+        // Asignación: Asignación contador : -> stat -> [asig, contador, :, expr...]
+        m = et.match(/^Asignación\s+([^\s:]+)\s*:?$/i);
+        if (m) {
+            return {
+                label: 'stat',
+                esTerminal: false,
+                hijos: [{
+                    label: 'asig',
+                    esTerminal: false,
+                    hijos: [
+                        { label: m[1], esTerminal: true, hijos: [] },
+                        { label: ':', esTerminal: true, hijos: [] },
+                        ...hijosOriginales
+                    ]
+                }]
+            };
+        }
+
+        // Ciclo mientras
+        if (et === 'mientras') {
+            return {
+                label: 'stat',
+                esTerminal: false,
+                hijos: [{
+                    label: 'ciclo',
+                    esTerminal: false,
+                    hijos: [
+                        { label: 'mientras', esTerminal: true, hijos: [] },
+                        ...hijosOriginales
+                    ]
+                }]
+            };
+        }
+
+        // Condicional si
+        if (et === 'si') {
+            return {
+                label: 'stat',
+                esTerminal: false,
+                hijos: [{
+                    label: 'cond_si',
+                    esTerminal: false,
+                    hijos: [
+                        { label: 'si', esTerminal: true, hijos: [] },
+                        ...hijosOriginales
+                    ]
+                }]
+            };
+        }
+
+        // Función ^NOMBRE^
+        m = et.match(/^Función\s+(.+)$/i);
+        if (m) {
+            return {
+                label: 'stat',
+                esTerminal: false,
+                hijos: [{
+                    label: 'func',
+                    esTerminal: false,
+                    hijos: [
+                        { label: m[1], esTerminal: true, hijos: [] },
+                        ...hijosOriginales
+                    ]
+                }]
+            };
+        }
+
+        // Acciones ~imp, ~esc, ~ret
+        if (et === '~imp' || et === '~esc' || et === '~ret') {
+            return {
+                label: 'stat',
+                esTerminal: false,
+                hijos: [{
+                    label: 'accion',
+                    esTerminal: false,
+                    hijos: [
+                        { label: et, esTerminal: true, hijos: [] },
+                        ...hijosOriginales
+                    ]
+                }]
+            };
+        }
+
+        // Bloque -> ... <-
+        if (/^bloque:\s*Bloque/i.test(et)) {
+            return {
+                label: 'bloque',
+                esTerminal: false,
+                hijos: [
+                    { label: '->', esTerminal: true, hijos: [] },
+                    ...hijosOriginales,
+                    { label: '<-', esTerminal: true, hijos: [] }
+                ]
+            };
+        }
+
+        // Condición | expr |
+        if (/^condicion:/i.test(et)) {
+            const sub = construirArbolGramatical({ etiqueta: et.replace(/^condicion:\s*/i, ''), hijos: nodo.hijos });
+            return {
+                label: 'cond',
+                esTerminal: false,
+                hijos: [
+                    { label: '|', esTerminal: true, hijos: [] },
+                    sub,
+                    { label: '|', esTerminal: true, hijos: [] }
+                ]
+            };
+        }
+
+        // Envolturas valor:, izquierda:, derecha: -> se convierten en nodo expr
+        if (/^(?:valor|izquierda|derecha):/i.test(et)) {
+            const sub = construirArbolGramatical({ etiqueta: et.replace(/^(?:valor|izquierda|derecha):\s*/i, ''), hijos: nodo.hijos });
+            return {
+                label: 'expr',
+                esTerminal: false,
+                hijos: sub ? [sub] : []
+            };
+        }
+
+        // Operación '+' -> <E>
+        m = et.match(/^Operación\s+'([^']+)'/i);
+        if (m) {
+            const izq = hijosOriginales[0] || { label: 'atom', esTerminal: false, hijos: [] };
+            const der = hijosOriginales[1] || { label: 'atom', esTerminal: false, hijos: [] };
+            return {
+                label: 'expr',
+                esTerminal: false,
+                hijos: [
+                    izq,
+                    { label: m[1], esTerminal: true, hijos: [] },
+                    der
+                ]
+            };
+        }
+
+        // Variable contador -> <E>
+        m = et.match(/^Variable\s+([^\s]+)/i);
+        if (m) {
+            return {
+                label: 'atom',
+                esTerminal: false,
+                hijos: [{ label: m[1], esTerminal: true, hijos: [] }]
+            };
+        }
+
+        // Literal 6 -> <E> o 'Hola' -> <S>
+        m = et.match(/^Literal\s+(.+?)(?:\s*->\s*<[ESDC]>)?$/i);
+        if (m) {
+            return {
+                label: 'atom',
+                esTerminal: false,
+                hijos: [{ label: m[1], esTerminal: true, hijos: [] }]
+            };
+        }
+
+        // Fallback genérico
+        const limpia = et.replace(/\s*->\s*<[ESDC]>$/, '');
+        return {
+            label: limpia,
+            esTerminal: hijosOriginales.length === 0,
+            hijos: hijosOriginales
+        };
     }
 
-    let escalaAST = 0.85;
+    function dibujarArbolSVG(astCrudo) {
+        const raiz = construirArbolGramatical(astCrudo);
+        if (!raiz) return '';
+
+        const fontSize = 12;
+        const boxH = 24;
+        const levelGap = 48;
+        const siblingGap = 12;
+
+        // 1. Medir ancho de cada caja según su texto
+        function medir(n) {
+            const w = Math.max(24, n.label.length * 7.6 + 14);
+            n.w = w;
+            n.h = boxH;
+            if (!n.hijos || n.hijos.length === 0) {
+                n.subW = w;
+            } else {
+                n.hijos.forEach(medir);
+                const sumaHijos = n.hijos.reduce((acc, h) => acc + h.subW, 0) + siblingGap * (n.hijos.length - 1);
+                n.subW = Math.max(w, sumaHijos);
+            }
+        }
+        medir(raiz);
+
+        // 2. Asignar coordenadas (x, y) centrando cada padre sobre sus hijos
+        let maxX = 0;
+        let maxY = 0;
+        function posicionar(n, leftX, depth) {
+            n.y = 14 + depth * levelGap;
+            n.x = leftX + n.subW / 2;
+            maxX = Math.max(maxX, leftX + n.subW);
+            maxY = Math.max(maxY, n.y + n.h);
+
+            if (n.hijos && n.hijos.length > 0) {
+                const totalHijosW = n.hijos.reduce((acc, h) => acc + h.subW, 0) + siblingGap * (n.hijos.length - 1);
+                let curX = n.x - totalHijosW / 2;
+                for (const h of n.hijos) {
+                    posicionar(h, curX, depth + 1);
+                    curX += h.subW + siblingGap;
+                }
+            }
+        }
+        posicionar(raiz, 16, 0);
+
+        const svgW = Math.ceil(maxX + 20);
+        const svgH = Math.ceil(maxY + 20);
+
+        // Colores según tema claro (estilo libro/ANTLR) u oscuro
+        const lineCol = arbolOscuro ? '#b197fc' : '#111111';
+        const boxFill = arbolOscuro ? '#1e152b' : '#ffffff';
+        const boxStroke = arbolOscuro ? '#8252bd' : '#111111';
+        const textNonTerm = arbolOscuro ? '#74c0fc' : '#0022dd'; // Azul clásico para no terminales
+        const textTerm = arbolOscuro ? '#69db7c' : '#111111';    // Negro clásico para terminales
+
+        // 3. Generar líneas con punta de flecha y rectángulos SVG
+        let edges = '';
+        let nodes = '';
+
+        function renderElementos(n) {
+            if (n.hijos) {
+                for (const h of n.hijos) {
+                    const x1 = n.x.toFixed(1);
+                    const y1 = (n.y + n.h).toFixed(1);
+                    const x2 = h.x.toFixed(1);
+                    const y2 = (h.y - 1).toFixed(1);
+                    edges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lineCol}" stroke-width="1.25" marker-end="url(#arrow)" />`;
+                    renderElementos(h);
+                }
+            }
+
+            const rx = (n.x - n.w / 2).toFixed(1);
+            const ry = n.y.toFixed(1);
+            const textColor = n.esTerminal ? textTerm : textNonTerm;
+            nodes += `
+                <g>
+                    <rect x="${rx}" y="${ry}" width="${n.w.toFixed(1)}" height="${n.h}" fill="${boxFill}" stroke="${boxStroke}" stroke-width="1.3" />
+                    <text x="${n.x.toFixed(1)}" y="${(n.y + n.h / 2 + 4).toFixed(1)}" text-anchor="middle"
+                          font-family="Consolas, monospace" font-size="${fontSize}" font-weight="bold" fill="${textColor}">
+                        ${escaparHTML(n.label)}
+                    </text>
+                </g>`;
+        }
+        renderElementos(raiz);
+
+        return `
+            <svg id="astSvg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                        <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="${lineCol}" />
+                    </marker>
+                </defs>
+                ${edges}
+                ${nodes}
+            </svg>`;
+    }
+
+    function renderizarContenedorAST() {
+        const tabAst = document.getElementById('tab-ast');
+        if (!ultimoAST) {
+            tabAst.innerHTML = '';
+            return;
+        }
+        tabAst.classList.toggle('dark-tree', arbolOscuro);
+        tabAst.innerHTML = `
+            <div class="ast-controls">
+                <button type="button" onclick="zoomAST(-0.12)">➖</button>
+                <button type="button" onclick="ajustarAST()">Ajustar</button>
+                <button type="button" onclick="zoomAST(0)">100%</button>
+                <button type="button" onclick="zoomAST(0.12)">➕</button>
+                <button type="button" onclick="alternarTemaArbol()">${arbolOscuro ? '☀️ Claro' : '🌙 Oscuro'}</button>
+            </div>
+            <div class="ast-canvas" id="astCanvas">
+                ${dibujarArbolSVG(ultimoAST)}
+            </div>`;
+        ajustarAST();
+    }
+
+    function alternarTemaArbol() {
+        arbolOscuro = !arbolOscuro;
+        const escalaActual = escalaAST;
+        renderizarContenedorAST();
+        escalaAST = escalaActual;
+        const canvas = document.getElementById('astCanvas');
+        if (canvas) canvas.style.transform = `scale(${escalaAST})`;
+    }
+
+    let escalaAST = 1;
     function zoomAST(delta) {
-        escalaAST = delta === 0 ? 1 : Math.min(1.6, Math.max(0.35, +(escalaAST + delta).toFixed(2)));
+        escalaAST = delta === 0 ? 1 : Math.min(2.0, Math.max(0.3, +(escalaAST + delta).toFixed(2)));
         const canvas = document.getElementById('astCanvas');
         if (canvas) canvas.style.transform = `scale(${escalaAST})`;
     }
@@ -705,24 +910,23 @@ FUNCIONES (MAYÚSCULAS)
     function ajustarAST() {
         const contenedor = document.getElementById('tab-ast');
         const canvas = document.getElementById('astCanvas');
-        const tree = canvas ? canvas.querySelector('.tree') : null;
-        if (!contenedor || !canvas || !tree) return;
+        const svg = document.getElementById('astSvg');
+        if (!contenedor || !canvas || !svg) return;
 
-        canvas.style.transform = 'scale(1)';
-        const anchoDisponible = contenedor.clientWidth - 24;
-        const anchoArbol = tree.scrollWidth;
-        if (anchoArbol > 0 && anchoDisponible > 0) {
-            escalaAST = Math.min(1, Math.max(0.35, +(anchoDisponible / anchoArbol).toFixed(2)));
+        const anchoDisponible = contenedor.clientWidth - 20;
+        const anchoSvg = parseFloat(svg.getAttribute('width')) || 0;
+        if (anchoSvg > 0 && anchoDisponible > 0) {
+            escalaAST = Math.min(1, Math.max(0.3, +(anchoDisponible / anchoSvg).toFixed(2)));
             canvas.style.transform = `scale(${escalaAST})`;
         }
     }
 
-    // Soporte táctil de pellizco (pinch-to-zoom) en el árbol para celulares
-    const tabAst = document.getElementById('tab-ast');
+    // Soporte táctil de pellizco (pinch-to-zoom) en el árbol
+    const tabAstEl = document.getElementById('tab-ast');
     let distInicialPinch = 0;
-    let escalaInicialPinch = 0.85;
+    let escalaInicialPinch = 1;
 
-    tabAst.addEventListener('touchstart', (e) => {
+    tabAstEl.addEventListener('touchstart', (e) => {
         if (e.touches.length === 2) {
             distInicialPinch = Math.hypot(
                 e.touches[0].clientX - e.touches[1].clientX,
@@ -732,14 +936,14 @@ FUNCIONES (MAYÚSCULAS)
         }
     }, { passive: true });
 
-    tabAst.addEventListener('touchmove', (e) => {
+    tabAstEl.addEventListener('touchmove', (e) => {
         if (e.touches.length === 2 && distInicialPinch > 0) {
             const distActual = Math.hypot(
                 e.touches[0].clientX - e.touches[1].clientX,
                 e.touches[0].clientY - e.touches[1].clientY
             );
             const factor = distActual / distInicialPinch;
-            escalaAST = Math.min(1.6, Math.max(0.35, +(escalaInicialPinch * factor).toFixed(2)));
+            escalaAST = Math.min(2.0, Math.max(0.3, +(escalaInicialPinch * factor).toFixed(2)));
             const canvas = document.getElementById('astCanvas');
             if (canvas) canvas.style.transform = `scale(${escalaAST})`;
         }
@@ -830,17 +1034,8 @@ FUNCIONES (MAYÚSCULAS)
             `<tr><td>${e.fase}</td><td>${e.linea}</td><td>${e.mensaje}</td></tr>`
         ).join('');
 
-        document.getElementById('tab-ast').innerHTML = data.ast
-            ? `<div class="ast-controls">
-                   <button type="button" onclick="zoomAST(-0.12)">➖</button>
-                   <button type="button" onclick="ajustarAST()">Ajustar</button>
-                   <button type="button" onclick="zoomAST(0)">100%</button>
-                   <button type="button" onclick="zoomAST(0.12)">➕</button>
-               </div>
-               <div class="ast-canvas" id="astCanvas">
-                   <div class="tree"><ul>${renderAST(data.ast)}</ul></div>
-               </div>`
-            : '';
+        ultimoAST = data.ast || null;
+        renderizarContenedorAST();
 
         document.getElementById('body-simbolos').innerHTML = data.simbolos.map(s =>
             `<tr><td>${s.nombre}</td><td>${s.clase}</td><td>${s.tipo}</td><td>${s.ambito}</td><td>${s.linea}</td><td>${s.valor}</td></tr>`
