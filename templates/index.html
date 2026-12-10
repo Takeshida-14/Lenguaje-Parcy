@@ -564,12 +564,12 @@ FUNCIONES (MAYÚSCULAS)
        No terminales: <Programa>, <Sentencia>, <Declaración>, <Expresión>...
        Terminales: lexemas exactos en las hojas (use, <E>, contador, :, 1...)
        ===================================================================== */
-    function construirArbolDerivacion(nodo) {
+function construirArbolDerivacion(nodo) {
         if (!nodo) return null;
         const et = nodo.etiqueta.trim();
         const hijosOriginales = (nodo.hijos || []).map(construirArbolDerivacion).filter(Boolean);
 
-        // Símbolo inicial <Programa>
+        // Símbolo inicial
         if (et === 'Programa') {
             return {
                 label: '<Programa>',
@@ -582,7 +582,7 @@ FUNCIONES (MAYÚSCULAS)
         let m = et.match(/^uso:\s*use\s+(.+)$/i);
         if (m) {
             return {
-                label: '<Importación>',
+                label: '<Uso>',
                 esTerminal: false,
                 hijos: [
                     { label: 'use', esTerminal: true, hijos: [] },
@@ -595,17 +595,17 @@ FUNCIONES (MAYÚSCULAS)
         m = et.match(/^Declaración\s+(<[ESDC]>)\s+(.+)$/i);
         if (m) {
             const hijosDecl = [
-                { label: '<Tipo>', esTerminal: false, hijos: [{ label: m[1], esTerminal: true, hijos: [] }] },
-                { label: '<ID>', esTerminal: false, hijos: [{ label: m[2], esTerminal: true, hijos: [] }] }
+                { label: m[1], esTerminal: true, hijos: [] },
+                { label: m[2], esTerminal: true, hijos: [] }
             ];
             if (hijosOriginales.length > 0) {
                 hijosDecl.push({ label: ':', esTerminal: true, hijos: [] });
                 hijosDecl.push(...hijosOriginales);
             }
             return {
-                label: '<Sentencia>',
+                label: '<Declaración>',
                 esTerminal: false,
-                hijos: [{ label: '<Declaración>', esTerminal: false, hijos: hijosDecl }]
+                hijos: hijosDecl
             };
         }
 
@@ -613,49 +613,37 @@ FUNCIONES (MAYÚSCULAS)
         m = et.match(/^Asignación\s+([^\s:]+)\s*:?$/i);
         if (m) {
             return {
-                label: '<Sentencia>',
+                label: '<Asignación>',
                 esTerminal: false,
-                hijos: [{
-                    label: '<Asignación>',
-                    esTerminal: false,
-                    hijos: [
-                        { label: '<ID>', esTerminal: false, hijos: [{ label: m[1], esTerminal: true, hijos: [] }] },
-                        { label: ':', esTerminal: true, hijos: [] },
-                        ...hijosOriginales
-                    ]
-                }]
+                hijos: [
+                    { label: m[1], esTerminal: true, hijos: [] },
+                    { label: ':', esTerminal: true, hijos: [] },
+                    ...hijosOriginales
+                ]
             };
         }
 
         // Ciclo mientras
         if (et === 'mientras') {
             return {
-                label: '<Sentencia>',
+                label: '<Mientras>',
                 esTerminal: false,
-                hijos: [{
-                    label: '<Ciclo>',
-                    esTerminal: false,
-                    hijos: [
-                        { label: 'mientras', esTerminal: true, hijos: [] },
-                        ...hijosOriginales
-                    ]
-                }]
+                hijos: [
+                    { label: 'mientras', esTerminal: true, hijos: [] },
+                    ...hijosOriginales
+                ]
             };
         }
 
         // Condicional si
         if (et === 'si') {
             return {
-                label: '<Sentencia>',
+                label: '<Si>',
                 esTerminal: false,
-                hijos: [{
-                    label: '<Condicional>',
-                    esTerminal: false,
-                    hijos: [
-                        { label: 'si', esTerminal: true, hijos: [] },
-                        ...hijosOriginales
-                    ]
-                }]
+                hijos: [
+                    { label: 'si', esTerminal: true, hijos: [] },
+                    ...hijosOriginales
+                ]
             };
         }
 
@@ -663,33 +651,25 @@ FUNCIONES (MAYÚSCULAS)
         m = et.match(/^Función\s+(.+)$/i);
         if (m) {
             return {
-                label: '<Sentencia>',
+                label: '<Función>',
                 esTerminal: false,
-                hijos: [{
-                    label: '<Función>',
-                    esTerminal: false,
-                    hijos: [
-                        { label: m[1], esTerminal: true, hijos: [] },
-                        ...hijosOriginales
-                    ]
-                }]
+                hijos: [
+                    { label: m[1], esTerminal: true, hijos: [] },
+                    ...hijosOriginales
+                ]
             };
         }
 
         // Acciones ~imp, ~esc, ~ret
         if (et === '~imp' || et === '~esc' || et === '~ret') {
-            const nombreRegla = et === '~imp' ? '<Salida>' : (et === '~esc' ? '<Entrada>' : '<Retorno>');
+            const nombreRegla = et === '~imp' ? '<Imprimir>' : (et === '~esc' ? '<Leer>' : '<Retornar>');
             return {
-                label: '<Sentencia>',
+                label: nombreRegla,
                 esTerminal: false,
-                hijos: [{
-                    label: nombreRegla,
-                    esTerminal: false,
-                    hijos: [
-                        { label: et, esTerminal: true, hijos: [] },
-                        ...hijosOriginales
-                    ]
-                }]
+                hijos: [
+                    { label: et, esTerminal: true, hijos: [] },
+                    ...hijosOriginales
+                ]
             };
         }
 
@@ -720,50 +700,35 @@ FUNCIONES (MAYÚSCULAS)
             };
         }
 
-        // Envolturas valor:, izquierda:, derecha: -> <Expresión>
+        // Envolturas valor:, izquierda:, derecha: -> pasa directo al contenido sin nodos extra
         if (/^(?:valor|izquierda|derecha):/i.test(et)) {
-            const sub = construirArbolDerivacion({ etiqueta: et.replace(/^(?:valor|izquierda|derecha):\s*/i, ''), hijos: nodo.hijos });
-            return {
-                label: '<Expresión>',
-                esTerminal: false,
-                hijos: sub ? [sub] : []
-            };
+            return construirArbolDerivacion({
+                etiqueta: et.replace(/^(?:valor|izquierda|derecha):\s*/i, ''),
+                hijos: nodo.hijos
+            });
         }
 
-        // Operación binaria '+'
+        // Operación binaria '+' -> <Expresión>
         m = et.match(/^Operación\s+'([^']+)'/i);
         if (m) {
-            const izq = hijosOriginales[0] || { label: '<Término>', esTerminal: false, hijos: [] };
-            const der = hijosOriginales[1] || { label: '<Término>', esTerminal: false, hijos: [] };
+            const izq = hijosOriginales[0];
+            const der = hijosOriginales[1];
             return {
                 label: '<Expresión>',
                 esTerminal: false,
-                hijos: [
-                    izq,
-                    { label: m[1], esTerminal: true, hijos: [] },
-                    der
-                ]
+                hijos: [izq, { label: m[1], esTerminal: true, hijos: [] }, der].filter(Boolean)
             };
         }
 
-        // Variable -> <ID> -> lexema
+        // Variable y Literal van directo como hojas terminales
         m = et.match(/^Variable\s+([^\s]+)/i);
         if (m) {
-            return {
-                label: '<ID>',
-                esTerminal: false,
-                hijos: [{ label: m[1], esTerminal: true, hijos: [] }]
-            };
+            return { label: m[1], esTerminal: true, hijos: [] };
         }
 
-        // Literal -> <Literal> -> lexema
         m = et.match(/^Literal\s+(.+?)(?:\s*->\s*<[ESDC]>)?$/i);
         if (m) {
-            return {
-                label: '<Literal>',
-                esTerminal: false,
-                hijos: [{ label: m[1], esTerminal: true, hijos: [] }]
-            };
+            return { label: m[1], esTerminal: true, hijos: [] };
         }
 
         const limpia = et.replace(/\s*->\s*<[ESDC]>$/, '');
@@ -783,7 +748,6 @@ FUNCIONES (MAYÚSCULAS)
         const levelGap = 46;
         const siblingGap = 14;
 
-        // 1. Medir ancho del texto de cada símbolo
         function medir(n) {
             const w = Math.max(18, n.label.length * 7.8 + 8);
             n.w = w;
@@ -798,7 +762,6 @@ FUNCIONES (MAYÚSCULAS)
         }
         medir(raiz);
 
-        // 2. Posicionar nodos
         let maxX = 0;
         let maxY = 0;
         function posicionar(n, leftX, depth) {
@@ -821,12 +784,10 @@ FUNCIONES (MAYÚSCULAS)
         const svgW = Math.ceil(maxX + 20);
         const svgH = Math.ceil(maxY + 20);
 
-        // Paleta limpia estilo libro/pizarrón
         const lineCol = arbolOscuro ? '#8252bd' : '#333333';
         const textNonTerm = arbolOscuro ? '#d0bfff' : '#1a1a1a';
         const textTerm = arbolOscuro ? '#69db7c' : '#0b6623';
 
-        // 3. Dibujar SOLO líneas simples y texto limpio (sin rectángulos ni puntas de flecha)
         let edges = '';
         let labels = '';
 
