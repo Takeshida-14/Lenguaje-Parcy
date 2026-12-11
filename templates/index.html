@@ -260,7 +260,7 @@
         .log-titulo { color: #d0bfff; font-weight: bold; margin: 6px 0; }
         #tab-python { background: #110b19; color: #a6e3a1; white-space: pre; }
 
-        /* Contenedor del Árbol de Derivación formal (sin cajas, texto + ramas) */
+        /* Contenedor del Árbol de Derivación con nodos en rectángulos redondeados */
         #tab-ast {
             overflow: auto;
             padding: 10px;
@@ -584,7 +584,7 @@ FUNCIONES (MAYÚSCULAS)
     }
 
     /* =====================================================================
-       ÁRBOL DE DERIVACIÓN CLÁSICO DE COMPILADORES (TEXTO PURO + RAMAS)
+       ÁRBOL DE DERIVACIÓN CLÁSICO DE COMPILADORES (NODOS EN CÁPSULA + RAMAS)
        No terminales: <Programa>, <Uso>, <Declaración>, <Expresión>...
        Terminales: lexemas exactos en las hojas (use, <E>, contador, :, 1...)
        ===================================================================== */
@@ -767,15 +767,16 @@ FUNCIONES (MAYÚSCULAS)
         const raiz = construirArbolDerivacion(astCrudo);
         if (!raiz) return '';
 
-        const fontSize = 13;
-        const textH = 20;
-        const levelGap = 46;
+        const fontSize = 12.5;
+        const boxH = 26;
+        const radius = boxH / 2; // Rectángulo redondeado estilo píldora/cápsula
+        const levelGap = 52;
         const siblingGap = 14;
 
         function medir(n) {
-            const w = Math.max(18, n.label.length * 7.8 + 8);
+            const w = Math.max(28, n.label.length * 7.8 + 18);
             n.w = w;
-            n.h = textH;
+            n.h = boxH;
             if (!n.hijos || n.hijos.length === 0) {
                 n.subW = w;
             } else {
@@ -809,41 +810,53 @@ FUNCIONES (MAYÚSCULAS)
         const svgH = Math.ceil(maxY + 20);
 
         const lineCol = '#8252bd';
+        const nonTermFill = '#241734';
+        const nonTermStroke = '#8252bd';
         const textNonTerm = '#d0bfff';
+
+        const termFill = '#182b24';
+        const termStroke = '#38a169';
         const textTerm = '#69db7c';
 
         let edges = '';
-        let labels = '';
+        let nodes = '';
 
         function renderElementos(n) {
             if (n.hijos) {
                 for (const h of n.hijos) {
                     const x1 = n.x.toFixed(1);
-                    const y1 = (n.y + n.h + 1).toFixed(1);
+                    const y1 = (n.y + n.h).toFixed(1);
                     const x2 = h.x.toFixed(1);
-                    const y2 = (h.y - 2).toFixed(1);
-                    edges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lineCol}" stroke-width="1.3" />`;
+                    const y2 = h.y.toFixed(1);
+                    edges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lineCol}" stroke-width="1.4" />`;
                     renderElementos(h);
                 }
             }
 
+            const rx = (n.x - n.w / 2).toFixed(1);
+            const ry = n.y.toFixed(1);
+            const fill = n.esTerminal ? termFill : nonTermFill;
+            const stroke = n.esTerminal ? termStroke : nonTermStroke;
             const textColor = n.esTerminal ? textTerm : textNonTerm;
             const weight = n.esTerminal ? 'normal' : 'bold';
-            const decoration = n.esTerminal ? 'underline' : 'none';
 
-            labels += `
-                <text x="${n.x.toFixed(1)}" y="${(n.y + 14).toFixed(1)}" text-anchor="middle"
-                      font-family="Consolas, 'Courier New', monospace" font-size="${fontSize}"
-                      font-weight="${weight}" text-decoration="${decoration}" fill="${textColor}">
-                    ${escaparHTML(n.label)}
-                </text>`;
+            nodes += `
+                <g>
+                    <rect x="${rx}" y="${ry}" width="${n.w.toFixed(1)}" height="${n.h}" rx="${radius}" ry="${radius}"
+                          fill="${fill}" stroke="${stroke}" stroke-width="1.4" />
+                    <text x="${n.x.toFixed(1)}" y="${(n.y + n.h / 2 + 4.2).toFixed(1)}" text-anchor="middle"
+                          font-family="Consolas, 'Courier New', monospace" font-size="${fontSize}"
+                          font-weight="${weight}" fill="${textColor}">
+                        ${escaparHTML(n.label)}
+                    </text>
+                </g>`;
         }
         renderElementos(raiz);
 
         return `
             <svg id="astSvg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg">
                 ${edges}
-                ${labels}
+                ${nodes}
             </svg>`;
     }
 
